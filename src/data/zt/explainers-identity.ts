@@ -469,13 +469,14 @@ allow   include  login methods             one-time pin
         heading: 'gotchas',
         list: [
           'login methods, emails, and idp groups are checked at login, not continuously.',
+          'one-time pin only emails a code if an allow policy on the app matches that address. the page says a code was sent either way, which blocks email enumeration.',
           'identity is the last-known state. log in via the idp, then later via one-time pin, and idp group memberships stop applying.',
           'saml group and oidc claim selectors only appear for generic saml / oidc idps.',
           'the identity provider group selector appears for entra id, github, google, okta, or idps that provision groups with scim.',
         ],
       },
     ],
-    cta: { href: '/zt/identity-providers/enter/', label: 'open the login picker', note: 'every login method in the org is offered. only the site owner gets through; anyone else lands on the branded denied page.' },
+    cta: { href: '/zt/identity-providers/enter/', label: 'open the login picker', note: 'every login method in the org is offered. only the site owner gets through. one-time pin codes are only emailed to allowed addresses.' },
     liveNeeds: [
       'a second app whose policy keys on login method, so okta and one-time pin produce different results',
     ],

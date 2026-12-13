@@ -8,19 +8,24 @@ import { ZT_LAB } from '../../../data/zt';
     when access says no, the default screen is generic. custom pages replace
     it with your own html: your branding, your help-desk link, your wording.
     every access demo under <a href="/zt/">/zt</a> uses the same branded
-    denial pages, so this is the one you can actually trigger yourself.
+    denial pages.
   </p>
 
-  <h2># try it (you can do this one)</h2>
-  <ol style="padding-left:1.5rem;color:var(--fg-dim)">
-    <li>click the button below</li>
-    <li>choose <strong>one-time pin</strong> and enter any email you can read</li>
-    <li>paste the code from the email</li>
-    <li>you authenticated, but you're not on the allow list: you land on the branded access-denied page</li>
-  </ol>
-  <a class="demo" href="/zt/custom-pages/enter/">sign in and get denied</a>
-  <p class="dim">nothing is stored beyond the standard access authentication log entry for that sign-in.</p>
-  <p class="dim">don't want to sign in? <a href="/zt/custom-pages/denied-preview">view a static copy of the denied page</a> (same html, sample values).</p>
+  <h2># see it</h2>
+  <a class="demo" href="/zt/custom-pages/denied-preview">view the branded denied page</a>
+  <p class="dim">a static copy of the same html access serves, with sample values where the live page shows your email and ray id.</p>
+
+  <h2># why you can't trigger it with your own email</h2>
+  <p class="dim">
+    the allow list on these demos is the site owner only, and access never
+    sends a one-time pin to an email that no allow policy matches. the login
+    page still says "a code has been emailed to you" either way, so nobody can
+    probe which emails are on the list. no code means no sign-in, so the
+    denied page only shows up for someone who authenticates through an idp
+    (like okta) and then fails the policy.
+  </p>
+  <a class="demo" href="/zt/custom-pages/enter/">try the gate anyway</a>
+  <p class="dim">reference: <a href="https://developers.cloudflare.com/cloudflare-one/integrations/identity-providers/one-time-pin/" rel="noopener">one-time pin login</a> (blocked users do not receive an email).</p>
 
   <h2># the app launcher</h2>
   <p class="dim">the same org also has an app launcher: one page listing every access app a signed-in user is allowed to open.</p>
