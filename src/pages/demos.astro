@@ -12,22 +12,30 @@ import Layout from '../layouts/Layout.astro';
 
   <h2># zero trust / cloudflare one</h2>
   <div class="grid">
+    <a href="/zt/" class="card">
+      <h3>ls /zt: every cloudflare one area <span class="badge live">live</span></h3>
+      <p class="dim">the zero trust hub. live demos you can poke at now, plus explainers for everything that needs hardware, a saas tenant, or an enrolled device.</p>
+    </a>
     <a href="/admin/" class="card">
       <h3>GET /admin <span class="badge live">live</span></h3>
       <p class="dim">access-protected route. reach it from an unauthorized session and you'll be sent to the configured idp. once through, the page reflects your access identity back to you.</p>
     </a>
-    <div class="card">
-      <h3>gateway http policy trigger <span class="badge info">coming soon</span></h3>
-      <p class="dim">endpoints that pair with a gateway http policy to demo block / isolate / override actions end-to-end.</p>
-    </div>
-    <div class="card">
-      <h3>dlp inspection target <span class="badge info">coming soon</span></h3>
-      <p class="dim">endpoints returning synthetic pii-shaped strings so dlp detectors have something to catch on egress.</p>
-    </div>
-    <div class="card">
-      <h3>warp / posture reflection <span class="badge info">coming soon</span></h3>
-      <p class="dim">a route that surfaces what warp + device posture are (or aren't) telling cloudflare about the request.</p>
-    </div>
+    <a href="/zt/service-token/" class="card">
+      <h3>access service tokens <span class="badge live">live</span></h3>
+      <p class="dim">machine-to-machine access. the same request with and without a service token, side by side.</p>
+    </a>
+    <a href="/zt/custom-pages/" class="card">
+      <h3>access custom deny page <span class="badge live">live</span></h3>
+      <p class="dim">sign in with your own email via one-time pin and land on a branded access-denied page.</p>
+    </a>
+    <a href="/zt/doh/" class="card">
+      <h3>gateway dns over https <span class="badge live">live</span></h3>
+      <p class="dim">resolve a name through a gateway doh location and through 1.1.1.1. compare the answers.</p>
+    </a>
+    <a href="/zt/saas-saml/" class="card">
+      <h3>access as a saml idp <span class="badge live">live</span></h3>
+      <p class="dim">access in front of a saas app. pull the live idp metadata.</p>
+    </a>
   </div>
 
   <h2># application services / waf</h2>
@@ -192,14 +200,14 @@ import Layout from '../layouts/Layout.astro';
 
   <h2># network services / magic</h2>
   <div class="grid">
-    <div class="card">
-      <h3>magic wan reachability <span class="badge info">coming soon</span></h3>
-      <p class="dim">reference material on how magic wan connects sites and how policy flows through magic firewall.</p>
-    </div>
-    <div class="card">
-      <h3>tunnel private network <span class="badge info">coming soon</span></h3>
-      <p class="dim">a private hostname reachable only via cloudflare tunnel + warp — a working example of the private-app pattern.</p>
-    </div>
+    <a href="/zt/cf-wan/" class="card">
+      <h3>cloudflare wan (formerly magic wan) <span class="badge warn">explainer</span></h3>
+      <p class="dim">how sites connect over anycast ipsec / gre tunnels and how network firewall policy applies.</p>
+    </a>
+    <a href="/zt/private-hostname/" class="card">
+      <h3>tunnel private network <span class="badge warn">explainer</span></h3>
+      <p class="dim">private hostnames and cidrs reachable only through cloudflare tunnel + an enrolled device.</p>
+    </a>
   </div>
 
   <h2># observability</h2>

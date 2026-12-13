@@ -1,0 +1,39 @@
+---
+// Renders the access identity for a /zt/<slug>/enter page by calling
+// /api/zt/identity/<slug>, which sits inside the same access application.
+interface Props { slug: string }
+const { slug } = Astro.props;
+---
+<table class="kv" id="zt-identity" data-slug={slug}>
+  <tr><td>loading…</td><td class="dim">fetching /api/zt/identity/{slug}</td></tr>
+</table>
+<script is:inline>
+  (async () => {
+    const t = document.getElementById('zt-identity');
+    const slug = t.dataset.slug;
+    const ts = (n) => (typeof n === 'number' ? new Date(n * 1000).toISOString() : null);
+    try {
+      const r = await fetch('/api/zt/identity/' + slug, { cache: 'no-store', credentials: 'same-origin' });
+      const d = await r.json();
+      const rows = [
+        ['authenticated', d.authenticated ? 'yes' : 'no'],
+        ['reason', d.reason],
+        ['email', d.email],
+        ['country (jwt claim)', d.country],
+        ['country (edge)', d.edge_country],
+        ['policy id', d.policy_id],
+        ['identity nonce', d.identity_nonce],
+        ['issued', ts(d.iat)],
+        ['expires', ts(d.exp)],
+        ['signature valid', d.signature_valid === undefined ? null : (d.signature_valid ? 'yes' : 'no')],
+        ['time valid', d.time_valid === undefined ? null : (d.time_valid ? 'yes' : 'no')],
+        ['kid', d.kid],
+        ['colo', d.colo],
+      ];
+      t.innerHTML = rows.filter(([, v]) => v !== undefined && v !== null && v !== '')
+        .map(([k, v]) => `<tr><td>${k}</td><td>${String(v).replace(/</g, '&lt;')}</td></tr>`).join('');
+    } catch (e) {
+      t.innerHTML = `<tr><td class="red">error</td><td>${e.message}</td></tr>`;
+    }
+  })();
+</script>

@@ -1,0 +1,81 @@
+---
+import Layout from '../../../layouts/Layout.astro';
+import { ZT_LAB } from '../../../data/zt';
+---
+<Layout title="doh · rhocfsandbox" active="zt">
+  <h1><span class="prompt">demo: gateway dns over https</span></h1>
+  <p class="dim">
+    the simplest way onto gateway dns filtering: no client, just point a
+    resolver at a gateway doh endpoint. every zero trust dns location gets a
+    unique doh url. browsers, phones, routers, or curl can use it, and gateway
+    dns policies scoped to that location decide what resolves. this location
+    has one policy aimed at a single test hostname.
+  </p>
+
+  <h2># resolve it</h2>
+  <div class="btn-row">
+    <input id="n" value="zt-dns-demo.rhocfsandbox.com" style="flex:1;min-width:260px;background:#0d0d0d;color:var(--fg);border:1px solid #333;padding:.5rem;font:inherit" />
+    <button class="demo" id="go">resolve via gateway + 1.1.1.1</button>
+  </div>
+  <div class="log-out" id="out"><span class="dim">click resolve…</span></div>
+  <p class="dim">
+    <code>zt-dns-demo.rhocfsandbox.com</code> is a real record pointing at
+    <code>192.0.2.10</code> (a documentation ip). when the gateway policy is
+    on, the gateway answer becomes <code>0.0.0.0</code> while 1.1.1.1 still
+    returns the real record. if both match, the policy is switched off right now.
+  </p>
+
+  <h2># try from your terminal</h2>
+  <pre id="curl"><code>loading doh endpoint…</code></pre>
+
+  <h2># how it works</h2>
+  <pre class="ascii">{`
+  ┌────────┐  https POST/GET /dns-query  ┌─────────────────────────────┐
+  │ client │────────────────────────────▶│ gateway doh location        │
+  └────────┘  (rfc 8484 wire format)     │ SITE_zt_doh_demo            │
+                                         │  dns policies for this loc  │
+                                         └──────────────┬──────────────┘
+                     blocked: 0.0.0.0 ◀─────────────────┤
+                                                        ▼ allowed
+                                              normal recursive answer
+  `}</pre>
+
+  <h2># what's the config</h2>
+  <table class="kv">
+    <tr><td>dns location</td><td><code>SITE_zt_doh_demo</code> · doh endpoint on · token not required · not the client default</td></tr>
+    <tr><td>gateway dns policy</td><td><code>SITE_gw_dns_block_doh_demo</code> · action: block · block page off (returns 0.0.0.0)</td></tr>
+    <tr><td>expression</td><td><code>{`any(dns.domains[*] == "zt-dns-demo.rhocfsandbox.com") and dns.location in {"<SITE_zt_doh_demo>"}`}</code></td></tr>
+    <tr><td>blast radius</td><td>scoped to this one location, so devices using other locations are unaffected</td></tr>
+    <tr><td>dashboard</td><td>zero trust → networks → resolvers & proxies → dns locations · traffic policies → firewall policies → dns</td></tr>
+  </table>
+
+  <script define:vars={{ ZT_LAB }}>
+    const out = document.getElementById('out');
+    const fmt = (r) => r.error ? `error: ${r.error}` : `${r.rcode} ${r.answers.map((a) => a.a).join(', ') || '(no a records)'} · ${r.ms}ms`;
+    document.getElementById('go').addEventListener('click', async () => {
+      const n = document.getElementById('n').value.trim();
+      out.innerHTML = '<span class="dim">resolving…</span>';
+      try {
+        const d = await (await fetch(ZT_LAB + '/doh?name=' + encodeURIComponent(n), { cache: 'no-store' })).json();
+        if (d.error) throw new Error(d.error);
+        const g = d.gateway_doh, p = d.public_1_1_1_1;
+        const blocked = !g.error && g.answers.some((a) => a.a === '0.0.0.0');
+        out.innerHTML = `
+          <div class="line">name: ${d.name}</div>
+          <div class="line ${blocked ? 'err' : 'ok'}">gateway doh: ${fmt(g)}${blocked ? '  ← blocked by gateway policy' : ''}</div>
+          <div class="line">1.1.1.1: ${fmt(p)}</div>`;
+      } catch (e) {
+        out.innerHTML = `<div class="line err">failed: ${e.message}</div>`;
+      }
+    });
+    fetch(ZT_LAB + '/meta').then((r) => r.json()).then((m) => {
+      document.getElementById('curl').innerHTML = `<code># json lookup through the gateway location (kdig / dog / curl all work)
+curl -s -H "accept: application/dns-json" \\
+  "${m.doh_endpoint}?name=zt-dns-demo.rhocfsandbox.com&type=A"
+
+# or use it as your browser's secure dns: settings → privacy → use secure dns → custom
+${m.doh_endpoint}</code>`;
+    }).catch(() => {});
+  </script>
+  <style>.ascii { background:#0d0d0d; padding:1rem; overflow-x:auto; color:#888; font-size:.85rem; line-height:1.2; }</style>
+</Layout>

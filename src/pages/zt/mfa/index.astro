@@ -1,0 +1,43 @@
+---
+import Layout from '../../../layouts/Layout.astro';
+---
+<Layout title="mfa · rhocfsandbox" active="zt">
+  <h1><span class="prompt">demo: access independent mfa</span></h1>
+  <p class="dim">
+    normally mfa is whatever your identity provider enforces, which means a
+    weak idp policy (or a one-time pin login) is a weak front door. independent
+    mfa moves the second factor to cloudflare. after the idp says yes, access
+    itself asks for a totp code, a security key, or a platform biometric. it's
+    set per app, so the sensitive stuff can demand it without forcing it
+    everywhere.
+  </p>
+
+  <h2># try it</h2>
+  <a class="demo" href="/zt/mfa/enter/">enter the gated page</a>
+  <p class="dim">only the site owner is on the allow list. the owner signs in, then gets the cloudflare mfa prompt (or a one-time enrollment the first time).</p>
+
+  <h2># how it works</h2>
+  <pre class="ascii">{`
+  you ──▶ idp sign-in ──▶ allow policy ──▶ cloudflare mfa ──▶ page
+           (otp, okta)       matches        totp / key /
+                                            biometrics
+                                                │
+                                   first time ──┴──▶ enroll an authenticator
+  `}</pre>
+
+  <h2># what's the config</h2>
+  <table class="kv">
+    <tr><td>access application</td><td><code>SITE_zt_mfa</code> · <code>/zt/mfa/enter</code></td></tr>
+    <tr><td>policy</td><td><code>SITE_zt_owner_allow</code> · allow · site owner identities</td></tr>
+    <tr><td>app mfa setting</td><td>allowed: totp, security key, biometrics · mfa session 24h</td></tr>
+    <tr><td>where it's managed</td><td>zero trust → settings → authentication (org defaults) and per app</td></tr>
+  </table>
+
+  <h2># why this matters</h2>
+  <ul class="plain">
+    <li>consistent mfa across every idp you federate, including one-time pin and social logins</li>
+    <li>phishing-resistant options (security keys, biometrics) without changing the idp</li>
+    <li>stricter per-app mfa session than the idp session</li>
+  </ul>
+  <style>.ascii { background:#0d0d0d; padding:1rem; overflow-x:auto; color:#888; font-size:.85rem; line-height:1.2; }</style>
+</Layout>

@@ -1,0 +1,55 @@
+---
+import Layout from '../../../layouts/Layout.astro';
+import { ZT_LAB } from '../../../data/zt';
+---
+<Layout title="rbi-clientless · rhocfsandbox" active="zt">
+  <h1><span class="prompt">demo: clientless browser isolation</span></h1>
+  <p class="dim">
+    clientless web isolation lets an allowed user open any website inside
+    cloudflare's remote browser by prefixing the url with the team's
+    <code>/browser/</code> path. no client, no proxy settings, no extension.
+    the site runs at the edge; your browser only renders the result. useful for
+    risky links, unmanaged devices, and research on sites you don't trust.
+  </p>
+
+  <h2># try it</h2>
+  <p>pick a url and open it isolated. a helper worker builds the isolation link, since the team hostname isn't kept in this repo.</p>
+  <div class="btn-row">
+    <input id="u" value="https://rhocfsandbox.com/whoami/" style="flex:1;min-width:260px;background:#0d0d0d;color:var(--fg);border:1px solid #333;padding:.5rem;font:inherit" />
+    <button class="demo" id="go">open isolated</button>
+  </div>
+  <p class="dim">
+    sign-in is limited to the site owner. try <code>/whoami</code> as the url:
+    inside isolation it reports the isolation browser's egress (a cloudflare
+    asn and colo), not your own connection.
+  </p>
+
+  <h2># how it works</h2>
+  <pre class="ascii">{`
+  https://<team>.cloudflareaccess.com/browser/https://example.com
+  └──────────── isolation prefix ────────────┘└──── target ─────┘
+
+  ┌─────────┐       ┌───────────────────────┐        ┌──────────────┐
+  │ browser │──────▶│ access: may this user │───────▶│ remote       │──▶ site
+  │ (yours) │◀──────│ use clientless rbi?   │◀───────│ browser      │
+  └─────────┘ draw  └───────────────────────┘        └──────────────┘
+         commands only. gateway http policies still apply in the session
+  `}</pre>
+
+  <h2># what's the config</h2>
+  <table class="kv">
+    <tr><td>account setting</td><td>clientless web isolation: on</td></tr>
+    <tr><td>who may use it</td><td>access app <code>SITE_zt_clientless_rbi</code> (type: clientless isolation) · policy <code>SITE_zt_owner_allow</code></td></tr>
+    <tr><td>controls in session</td><td>gateway http policies with isolation controls: copy / paste / download / upload / print / keyboard</td></tr>
+    <tr><td>related</td><td><a href="/zt/isolate-app/">/zt/isolate-app</a>: force isolation for one access app</td></tr>
+  </table>
+
+  <script define:vars={{ ZT_LAB }}>
+    document.getElementById('go').addEventListener('click', () => {
+      const u = document.getElementById('u').value.trim();
+      if (!/^https:\/\//.test(u)) { alert('url must start with https://'); return; }
+      window.open(ZT_LAB + '/rbi?url=' + encodeURIComponent(u), '_blank', 'noopener');
+    });
+  </script>
+  <style>.ascii { background:#0d0d0d; padding:1rem; overflow-x:auto; color:#888; font-size:.85rem; line-height:1.2; }</style>
+</Layout>
