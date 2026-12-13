@@ -1,0 +1,56 @@
+---
+import Layout from '../../../layouts/Layout.astro';
+import ZtDeviceNote from '../../../components/ZtDeviceNote.astro';
+---
+<Layout title="tenant-control · rhocfsandbox" active="zt">
+  <h1><span class="prompt">demo: gateway tenant control</span></h1>
+  <p class="dim">
+    blocking microsoft 365 isn't an option, but letting people sign in to
+    personal accounts on the same domains is how data walks out. tenant control
+    has gateway add an http header to sign-in requests; the saas provider reads
+    it and refuses any account outside the allowed tenant. the staged rule here
+    blocks personal microsoft accounts.
+  </p>
+  <ZtDeviceNote />
+
+  <h2># trigger it (enrolled device)</h2>
+  <ol style="padding-left:1.5rem;color:var(--fg-dim)">
+    <li>with the rule on, go to <code>login.live.com</code></li>
+    <li>try to sign in with a personal outlook.com account</li>
+    <li>microsoft shows its own "can't get there from here" message: gateway injected the header, microsoft enforced it</li>
+  </ol>
+
+  <h2># what's the rule</h2>
+  <table class="kv">
+    <tr><td>gateway http policy</td><td><code>SITE_gw_http_tenant_control_msa</code> · action: allow · <span class="yellow">disabled by default</span></td></tr>
+    <tr><td>expression</td><td><code>{`any(http.request.domains[*] == "login.live.com")`}</code></td></tr>
+    <tr><td>custom header</td><td><code>Sec-Restrict-Tenant-Access-Policy: restrict-msa</code></td></tr>
+    <tr><td>untrusted certificate</td><td>block</td></tr>
+    <tr><td>full m365 setup</td><td>add a second policy on <code>login.microsoftonline.com</code> etc. with <code>Restrict-Access-To-Tenants</code> and <code>Restrict-Access-Context</code> set to your tenant</td></tr>
+    <tr><td>dashboard</td><td>traffic policies → firewall policies → http → allow → add headers to matched requests</td></tr>
+  </table>
+
+  <h2># how it works</h2>
+  <pre class="ascii">{`
+  device ──▶ gateway (tls decrypted)
+               │ match: login.live.com
+               │ action: allow + add header
+               ▼
+  login.live.com  ◀── Sec-Restrict-Tenant-Access-Policy: restrict-msa
+               │
+               └─ personal account? microsoft refuses the sign-in
+  `}</pre>
+
+  <h2># why this matters</h2>
+  <ul class="plain">
+    <li>keeps the app usable while removing the personal-account exfil path.</li>
+    <li>same mechanism works for google workspace, slack, dropbox, claude, and others that honor tenant headers.</li>
+    <li>dynamic header values (<code>@&#123;identity.email&#125;</code>) can also forward user identity to internal apps.</li>
+  </ul>
+
+  <h2># docs</h2>
+  <ul class="plain">
+    <li><a href="https://developers.cloudflare.com/cloudflare-one/traffic-controls/http-policies/tenant-control/" rel="noopener">tenant control</a></li>
+  </ul>
+  <style>.ascii { background:#0d0d0d; padding:1rem; overflow-x:auto; color:#888; font-size:.85rem; line-height:1.2; }</style>
+</Layout>

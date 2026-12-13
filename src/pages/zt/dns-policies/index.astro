@@ -1,0 +1,124 @@
+---
+import Layout from '../../../layouts/Layout.astro';
+import { ZT_LAB } from '../../../data/zt';
+const presets = [
+  ['malware.testcategory.com', 'security threats'],
+  ['phishing.testcategory.com', 'security threats'],
+  ['gambling.testcategory.com', 'content category'],
+  ['example.net', 'domain list'],
+  ['www.google.com', 'safesearch'],
+  ['www.bing.com', 'safesearch'],
+  ['zt-override.rhocfsandbox.com', 'override'],
+  ['rhocfsandbox.com', 'no policy'],
+];
+---
+<Layout title="dns-policies · rhocfsandbox" active="zt">
+  <h1><span class="prompt">demo: gateway dns policies</span></h1>
+  <p class="dim">
+    dns filtering is the cheapest layer of a secure web gateway: every
+    connection starts with a lookup, so blocking the lookup stops the
+    connection. gateway dns policies match on security threats, content
+    categories, your own lists, and more, then block, rewrite, or override the
+    answer. five policies here are scoped to one demo dns location, so you can
+    run them from this page with no client installed.
+  </p>
+
+  <h2># resolve it</h2>
+  <p class="dim">pick a name. a helper worker asks the gateway doh location and 1.1.1.1 the same question.</p>
+  <div class="btn-row" id="presets">
+    {presets.map(([n, l]) => <button class="demo" data-n={n} title={l}>{n}</button>)}
+  </div>
+  <div class="btn-row">
+    <input id="n" value="malware.testcategory.com" style="flex:1;min-width:260px;background:#0d0d0d;color:var(--fg);border:1px solid #333;padding:.5rem;font:inherit" />
+    <button class="demo" id="go">resolve</button>
+  </div>
+  <div class="log-out" id="out"><span class="dim">pick a name or type one…</span></div>
+
+  <h2># what you should see</h2>
+  <table class="kv">
+    <tr><td><code>*.testcategory.com</code></td><td>cloudflare's official test domains, one per category. gateway answers <code>0.0.0.0</code>; 1.1.1.1 returns the real record.</td></tr>
+    <tr><td><code>example.net</code></td><td>in a gateway domain list. blocked the same way.</td></tr>
+    <tr><td><code>www.google.com</code> / <code>www.bing.com</code></td><td>safesearch: gateway answers with the search engine's safe-search address (google: a cname to <code>forcesafesearch.google.com</code>).</td></tr>
+    <tr><td><code>zt-override.rhocfsandbox.com</code></td><td>doesn't exist in public dns (nxdomain on 1.1.1.1). gateway overrides it to <code>192.0.2.99</code>, like an internal name only managed users can resolve.</td></tr>
+    <tr><td><code>rhocfsandbox.com</code></td><td>no policy matches. both resolvers agree.</td></tr>
+  </table>
+
+  <h2># try from your terminal</h2>
+  <pre id="curl"><code>loading doh endpoint…</code></pre>
+
+  <h2># what's the config</h2>
+  <table class="kv">
+    <tr><td>scope</td><td>every policy below ends in <code>{`dns.location in {"<SITE_zt_doh_demo>"}`}</code>, so only queries to this demo location are affected</td></tr>
+    <tr><td><code>SITE_gw_dns_security_threats</code></td><td>block · <code>dns.security_category</code> in malware, phishing, spam, spyware, c2 &amp; botnet, cryptomining, dga, anonymizer, potentially unwanted software</td></tr>
+    <tr><td><code>SITE_gw_dns_content_gambling</code></td><td>block · <code>dns.content_category</code> in gambling</td></tr>
+    <tr><td><code>SITE_gw_dns_block_list</code></td><td>block · <code>dns.domains</code> in list <code>SITE_gw_list_dns_demo</code> (example.net)</td></tr>
+    <tr><td><code>SITE_gw_dns_safesearch</code></td><td>safesearch · <code>dns.domains</code> in google.com, bing.com, duckduckgo.com</td></tr>
+    <tr><td><code>SITE_gw_dns_override</code></td><td>override · zt-override.rhocfsandbox.com → 192.0.2.99</td></tr>
+    <tr><td>status</td><td><span class="green">enabled</span> (blast radius is the demo location only)</td></tr>
+    <tr><td>dashboard</td><td>traffic policies → firewall policies → dns · reusable components → lists</td></tr>
+  </table>
+
+  <h2># how it works</h2>
+  <pre class="ascii">{`
+  query ──▶ gateway resolver (doh location)
+              │ policies evaluated in order
+              ├─ security threat?   ──▶ block    → 0.0.0.0 (or block page)
+              ├─ content category?  ──▶ block    → 0.0.0.0
+              ├─ in a list?         ──▶ block    → 0.0.0.0
+              ├─ search engine?     ──▶ safesearch → safe-search address
+              ├─ internal name?     ──▶ override → your ip
+              └─ nothing matched    ──▶ normal recursive answer
+  `}</pre>
+
+  <h2># why this matters</h2>
+  <ul class="plain">
+    <li>works for anything that does dns: laptops, phones, iot, guest wi-fi. no agent required with a dns location.</li>
+    <li>categories are maintained by cloudflare, so new phishing domains get blocked without you touching the policy.</li>
+    <li>the same policies apply to devices running the cloudflare one client, with user identity attached.</li>
+  </ul>
+
+  <h2># docs</h2>
+  <ul class="plain">
+    <li><a href="https://developers.cloudflare.com/cloudflare-one/traffic-controls/dns-policies/" rel="noopener">dns policies</a></li>
+    <li><a href="https://developers.cloudflare.com/cloudflare-one/traffic-controls/dns-policies/test-dns-filtering/" rel="noopener">test dns filtering (test domains)</a></li>
+  </ul>
+
+  <script define:vars={{ ZT_LAB }}>
+    const out = document.getElementById('out');
+    const input = document.getElementById('n');
+    const fmt = (r) => r.error ? `error: ${r.error}` : `${r.rcode} ${r.answers.map((a) => a.a || ('cname ' + a.cname)).join(', ') || '(no answers)'} · ${r.ms}ms`;
+    async function run() {
+      const n = input.value.trim();
+      out.innerHTML = '<span class="dim">resolving…</span>';
+      try {
+        const d = await (await fetch(ZT_LAB + '/doh?name=' + encodeURIComponent(n), { cache: 'no-store' })).json();
+        if (d.error) throw new Error(d.error);
+        const g = d.gateway_doh, p = d.public_1_1_1_1;
+        const ans = (r) => (r.answers || []).map((a) => a.a || a.cname).join(',');
+        const blocked = !g.error && g.answers.some((a) => a.a === '0.0.0.0');
+        const changed = !g.error && !p.error && ans(g) !== ans(p);
+        const verdict = blocked ? '  ← blocked by gateway policy' : changed ? '  ← rewritten by gateway policy' : '';
+        out.innerHTML = '';
+        for (const [cls, text] of [['', 'name: ' + d.name], [blocked ? 'err' : changed ? 'warn' : 'ok', 'gateway doh: ' + fmt(g) + verdict], ['', '1.1.1.1: ' + fmt(p)]]) {
+          const div = document.createElement('div'); div.className = 'line ' + cls; div.textContent = text; out.appendChild(div);
+        }
+      } catch (e) {
+        out.innerHTML = ''; const div = document.createElement('div'); div.className = 'line err'; div.textContent = 'failed: ' + e.message; out.appendChild(div);
+      }
+    }
+    document.getElementById('go').addEventListener('click', run);
+    document.querySelectorAll('#presets button').forEach((b) => b.addEventListener('click', () => { input.value = b.dataset.n; run(); }));
+    fetch(ZT_LAB + '/meta').then((r) => r.json()).then((m) => {
+      document.getElementById('curl').innerHTML = '';
+      const code = document.createElement('code');
+      code.textContent = `# json lookups through the demo gateway location
+curl -s -H "accept: application/dns-json" "${m.doh_endpoint}?name=malware.testcategory.com&type=A"
+curl -s -H "accept: application/dns-json" "${m.doh_endpoint}?name=www.google.com&type=A"
+
+# compare with public 1.1.1.1
+curl -s -H "accept: application/dns-json" "https://cloudflare-dns.com/dns-query?name=malware.testcategory.com&type=A"`;
+      document.getElementById('curl').appendChild(code);
+    }).catch(() => {});
+  </script>
+  <style>.ascii { background:#0d0d0d; padding:1rem; overflow-x:auto; color:#888; font-size:.85rem; line-height:1.2; } #presets .demo { font-size:.8rem; padding:.3rem .6rem; }</style>
+</Layout>

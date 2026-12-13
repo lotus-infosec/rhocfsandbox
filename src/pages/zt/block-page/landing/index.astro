@@ -1,0 +1,39 @@
+---
+import Layout from '../../../../layouts/Layout.astro';
+---
+<Layout title="blocked · rhocfsandbox" active="zt">
+  <h1><span class="prompt" style="color:var(--red)">gateway --result blocked</span></h1>
+  <p>a <span class="accent">cloudflare gateway</span> policy stopped this request before it left the device's secure web gateway.</p>
+  <table class="kv" id="ctx"><tr><td class="dim">loading context…</td><td></td></tr></table>
+  <p class="dim">
+    this page is the redirect target of a gateway block policy. gateway appended
+    the context to the url, and this page just reads it in your browser. nothing
+    is logged here. if this looks wrong, send the rule id and url to whoever runs
+    your zero trust org.
+  </p>
+  <p><a href="/zt/block-page/">how this works: /zt/block-page</a> · <a href="/zt/">/zt</a></p>
+  <script>
+    const LABELS = {
+      cf_site_uri: 'blocked url', cf_filter: 'traffic type', cf_rule_id: 'rule id',
+      cf_request_categories: 'categories', cf_application_name: 'application',
+      cf_user_email: 'user', cf_source_ip: 'source ip', cf_device_id: 'device id',
+      cf_referer: 'referer', cf_query_id: 'dns query id', cf_connection_id: 'connection id', cf_request_id: 'request id',
+    };
+    const q = new URLSearchParams(location.search);
+    const t = document.getElementById('ctx');
+    const rows = [];
+    for (const [k, label] of Object.entries(LABELS)) {
+      const v = q.get(k);
+      if (v) rows.push([label, v]);
+    }
+    if (q.get('cf_account_id')) rows.push(['account', '(present, hidden on this page)']);
+    t.innerHTML = '';
+    if (!rows.length) rows.push(['context', 'none in the url. you probably opened this page directly.']);
+    for (const [k, v] of rows) {
+      const tr = document.createElement('tr');
+      const a = document.createElement('td'); a.innerHTML = '<strong></strong>'; a.firstChild.textContent = k;
+      const b = document.createElement('td'); const c = document.createElement('code'); c.textContent = v; b.appendChild(c);
+      tr.append(a, b); t.appendChild(tr);
+    }
+  </script>
+</Layout>

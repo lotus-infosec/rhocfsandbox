@@ -1,0 +1,52 @@
+---
+import Layout from '../../../layouts/Layout.astro';
+import ZtDeviceNote from '../../../components/ZtDeviceNote.astro';
+---
+<Layout title="network-policies · rhocfsandbox" active="zt">
+  <h1><span class="prompt">demo: gateway network policies</span></h1>
+  <p class="dim">
+    network policies work at layer 4: ip, port, protocol, and the tls sni a
+    client asks for. no decryption needed, and they cover traffic that isn't
+    http at all. two staged rules: one closes a common dns bypass (dns over
+    tls on port 853), the other blocks a hostname by sni alone.
+  </p>
+  <ZtDeviceNote />
+
+  <h2># trigger it (enrolled device)</h2>
+  <pre><code>{`# dns over tls straight to a public resolver: blocked on port 853
+kdig -d @1.1.1.1 +tls rhocfsandbox.com
+# ;; WARNING: connection timeout / reset
+
+# sni block: the tls handshake is cut before any http happens
+curl -sv https://zt-worker.rhocfsandbox.com/ 2>&1 | grep -iE "reset|closed|ssl"`}</code></pre>
+
+  <h2># what's the rule</h2>
+  <table class="kv">
+    <tr><td><code>SITE_gw_net_block_dot</code></td><td>block · <code>net.dst.port == 853</code></td></tr>
+    <tr><td><code>SITE_gw_net_block_sni</code></td><td>block · <code>{`net.sni.host == "zt-worker.rhocfsandbox.com"`}</code></td></tr>
+    <tr><td>status</td><td><span class="yellow">both disabled by default</span></td></tr>
+    <tr><td>dashboard</td><td>traffic policies → firewall policies → network</td></tr>
+  </table>
+
+  <h2># how it works</h2>
+  <pre class="ascii">{`
+  device ──▶ gateway (layer 4)
+               │ sees: src/dst ip · port · protocol · sni · user · posture
+               ├─ dst port 853?          ──▶ drop (no dns-over-tls bypass)
+               ├─ sni = blocked host?    ──▶ reset at handshake
+               └─ otherwise              ──▶ on to http policies (if http) or out
+  `}</pre>
+
+  <h2># why this matters</h2>
+  <ul class="plain">
+    <li>if users can reach any resolver over tls or https, dns filtering is optional. blocking 853 (and known doh endpoints) makes it mandatory.</li>
+    <li>sni rules work without decryption, so they're useful where inspection is off or not allowed.</li>
+    <li>network policies are also how you lock private network ranges to specific groups when traffic goes over cloudflare tunnel.</li>
+  </ul>
+
+  <h2># docs</h2>
+  <ul class="plain">
+    <li><a href="https://developers.cloudflare.com/cloudflare-one/traffic-controls/network-policies/" rel="noopener">network policies</a></li>
+  </ul>
+  <style>.ascii { background:#0d0d0d; padding:1rem; overflow-x:auto; color:#888; font-size:.85rem; line-height:1.2; }</style>
+</Layout>

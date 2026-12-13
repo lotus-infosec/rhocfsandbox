@@ -1,0 +1,60 @@
+---
+import Layout from '../../../layouts/Layout.astro';
+import ZtDeviceNote from '../../../components/ZtDeviceNote.astro';
+---
+<Layout title="dlp-edm-fingerprint · rhocfsandbox" active="zt">
+  <h1><span class="prompt">demo: dlp exact data match, fingerprints, ocr</span></h1>
+  <p class="dim">
+    pattern matching finds anything shaped like a card number. exact data match
+    finds <em>your</em> card numbers, employee ids, or account numbers, and
+    nothing else. you upload the list, it's hashed, and gateway compares
+    hashes, so cloudflare never stores the plaintext. document fingerprinting
+    does the same for whole files (a contract template, a board deck), and ocr
+    reads text inside images.
+  </p>
+  <ZtDeviceNote staged={false} />
+
+  <h2># the three detectors</h2>
+  <table class="kv">
+    <tr><td>exact data match (edm)</td><td>upload a csv of sensitive values. values are hashed with a per-dataset secret before upload; gateway matches on hashes. near-zero false positives.</td></tr>
+    <tr><td>document fingerprinting</td><td>upload a reference document. gateway flags files that are similar past a threshold you set, even after edits.</td></tr>
+    <tr><td>ocr</td><td>a per-profile toggle. text in screenshots and scanned images gets the same detection as text files.</td></tr>
+  </table>
+
+  <h2># on this site</h2>
+  <ul class="plain">
+    <li>the plain (unhashed) dataset type is used as a word list in <a href="/zt/dlp-custom/">/zt/dlp-custom</a>. same upload pipeline as edm.</li>
+    <li>edm values are hashed in the browser by the dashboard during upload, so an edm dataset gets set up there.</li>
+    <li>synthetic payloads for testing: <a href="/api/dlp-test?type=ssn">ssn</a>, <a href="/api/dlp-test?type=cc">card</a>.</li>
+  </ul>
+
+  <h2># how it works</h2>
+  <pre class="ascii">{`
+  admin: csv of real values ──hash (dataset secret)──▶ cloudflare stores hashes only
+                                                              │
+  device ◀── body ── gateway: tokenize → hash each token → compare
+                         ├─ hash hit  ──▶ dlp profile match ──▶ block / log
+                         └─ no hit    ──▶ deliver
+  `}</pre>
+
+  <h2># what it takes to set up</h2>
+  <ul class="plain">
+    <li>data loss prevention → detection entries → datasets → upload (edm: hashed, word list: plaintext)</li>
+    <li>add the dataset to a custom profile; turn on ocr on the profile if images matter</li>
+    <li>use the profile in an http policy, same as any dlp profile</li>
+  </ul>
+
+  <h2># why this matters</h2>
+  <ul class="plain">
+    <li>edm catches your actual data without flagging every 16-digit number.</li>
+    <li>fingerprints follow a document even when it's renamed or partially edited.</li>
+    <li>ocr closes the screenshot loophole.</li>
+  </ul>
+
+  <h2># docs</h2>
+  <ul class="plain">
+    <li><a href="https://developers.cloudflare.com/cloudflare-one/data-loss-prevention/detection-entries/" rel="noopener">detection entries (edm, word lists, fingerprints)</a></li>
+    <li><a href="https://developers.cloudflare.com/cloudflare-one/data-loss-prevention/dlp-profiles/advanced-settings/" rel="noopener">dlp profile advanced settings (ocr)</a></li>
+  </ul>
+  <style>.ascii { background:#0d0d0d; padding:1rem; overflow-x:auto; color:#888; font-size:.85rem; line-height:1.2; }</style>
+</Layout>

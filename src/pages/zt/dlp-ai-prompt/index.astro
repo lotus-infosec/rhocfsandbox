@@ -1,0 +1,55 @@
+---
+import Layout from '../../../layouts/Layout.astro';
+import ZtDeviceNote from '../../../components/ZtDeviceNote.astro';
+---
+<Layout title="dlp-ai-prompt · rhocfsandbox" active="zt">
+  <h1><span class="prompt">demo: ai prompt protection</span></h1>
+  <p class="dim">
+    blocking ai tools outright doesn't last. prompt protection lets people use
+    the approved ones while gateway reads what they type. dlp profiles built
+    for prompts recognize pii, credentials, source code, financial data, and
+    customer data in the prompt itself, and a policy decides whether to block
+    or just log it.
+  </p>
+  <ZtDeviceNote />
+
+  <h2># trigger it (enrolled device)</h2>
+  <ol style="padding-left:1.5rem;color:var(--fg-dim)">
+    <li>with the rule on, open an ai chat app (chatgpt, claude, gemini)</li>
+    <li>ask it something harmless: works</li>
+    <li>paste "summarize this record: jane doe, ssn 000-12-3456, dob 01/02/1980": gateway blocks the prompt</li>
+  </ol>
+
+  <h2># what's the config</h2>
+  <table class="kv">
+    <tr><td>dlp profile</td><td><code>AI Prompt: PII</code> (predefined). others available: financial information, technical, ai security, customer</td></tr>
+    <tr><td>gateway http policy</td><td><code>SITE_gw_http_ai_prompt_pii</code> · block · <span class="yellow">disabled by default</span></td></tr>
+    <tr><td>expression</td><td><code>{`any(app.type.ids[*] in {25}) and any(dlp.profiles[*] in {"<AI Prompt: PII>"})`}</code></td></tr>
+    <tr><td>prompt logs</td><td>with payload logging and an encryption key, the matched prompt and response are viewable in the http log</td></tr>
+    <tr><td>dashboard</td><td>data loss prevention → profiles · traffic policies → firewall policies → http</td></tr>
+  </table>
+
+  <h2># how it works</h2>
+  <pre class="ascii">{`
+  user types prompt ──▶ gateway (decrypted)
+                          │ app type = ai?
+                          │ parse prompt from the app's request format
+                          │ ai prompt dlp profiles
+                          ├─ pii / secrets / code found ──▶ block (+ encrypted prompt log)
+                          └─ clean ──▶ on to the ai app
+  `}</pre>
+
+  <h2># why this matters</h2>
+  <ul class="plain">
+    <li>approve the tools, stop the risky prompts. people keep the productivity, you keep the data.</li>
+    <li>prompt-aware parsing looks at the prompt, not the whole noisy request body.</li>
+    <li>combine with <a href="/zt/shadow-ai/">shadow ai</a> statuses: block unapproved ai apps, inspect prompts on the approved ones.</li>
+  </ul>
+
+  <h2># docs</h2>
+  <ul class="plain">
+    <li><a href="https://developers.cloudflare.com/cloudflare-one/data-loss-prevention/dlp-profiles/predefined-profiles/" rel="noopener">predefined dlp profiles</a></li>
+    <li><a href="https://developers.cloudflare.com/cloudflare-one/traffic-controls/http-policies/" rel="noopener">http policies</a></li>
+  </ul>
+  <style>.ascii { background:#0d0d0d; padding:1rem; overflow-x:auto; color:#888; font-size:.85rem; line-height:1.2; }</style>
+</Layout>
