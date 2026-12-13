@@ -1,0 +1,65 @@
+---
+import Layout from '../../../layouts/Layout.astro';
+import ZtDeviceNote from '../../../components/ZtDeviceNote.astro';
+---
+<Layout title="dlp-custom · rhocfsandbox" active="zt">
+  <h1><span class="prompt">demo: dlp custom detectors</span></h1>
+  <p class="dim">
+    predefined dlp profiles know what a credit card or ssn looks like. they
+    don't know your internal token format or your project codenames. custom
+    profiles combine your own regex entries and word lists, and gateway checks
+    them in http bodies going up or down. the payloads below are synthetic and
+    match the custom profile on purpose.
+  </p>
+  <ZtDeviceNote />
+
+  <h2># the payloads (open them from any browser)</h2>
+  <div class="btn-row">
+    <a class="demo" href="/api/dlp-test?type=rho-secret">regex: rho-secret token</a>
+    <a class="demo" href="/api/dlp-test?type=codename">regex: project codename</a>
+    <a class="demo" href="/api/dlp-test?type=wordlist">word list: codenames</a>
+  </div>
+  <p class="dim">from a normal browser you get the json. from an enrolled device with the rule on, gateway reads the response body and blocks it.</p>
+
+  <h2># try from your terminal (enrolled device)</h2>
+  <pre><code>{`curl -s -o /dev/null -w "%{http_code}\\n" "https://rhocfsandbox.com/api/dlp-test?type=rho-secret"
+# 403 when SITE_gw_http_dlp_custom is on
+
+# the uploads direction works the same way
+curl -s -o /dev/null -w "%{http_code}\\n" -X POST https://rhocfsandbox.com/api/whoami -d "key=rho-secret-12345678"`}</code></pre>
+
+  <h2># what's the config</h2>
+  <table class="kv">
+    <tr><td>dlp profile</td><td><code>SITE_dlp_custom_rho_secrets</code> · match count threshold 0 (any hit)</td></tr>
+    <tr><td>regex entry</td><td><code>{`rho-secret-[0-9]{8}`}</code></td></tr>
+    <tr><td>regex entry</td><td><code>{`RHO-PROJ-(ORION|VEGA)-[0-9]{4}`}</code></td></tr>
+    <tr><td>word list</td><td><code>SITE_dlp_wordlist_codenames</code> (3 codenames, uploaded as a dataset)</td></tr>
+    <tr><td>gateway http policy</td><td><code>SITE_gw_http_dlp_custom</code> · block · <span class="yellow">disabled by default</span></td></tr>
+    <tr><td>expression</td><td><code>{`any(dlp.profiles[*] in {"<SITE_dlp_custom_rho_secrets>"}) and http.request.host == "rhocfsandbox.com"`}</code></td></tr>
+    <tr><td>payload logging</td><td>off here. with a public key uploaded, matched payloads are encrypted so only you can read them in the logs.</td></tr>
+    <tr><td>dashboard</td><td>data loss prevention → profiles · detection entries</td></tr>
+  </table>
+
+  <h2># how it works</h2>
+  <pre class="ascii">{`
+  device ◀──── response body ──── gateway ◀──── origin
+                                    │ decrypt + scan body
+                                    │ profile: regex entries + word list
+                                    ├─ match ──▶ block / log (encrypted payload)
+                                    └─ clean ──▶ deliver
+  `}</pre>
+
+  <h2># why this matters</h2>
+  <ul class="plain">
+    <li>your secrets don't look like anyone else's. custom entries catch the formats that matter to you.</li>
+    <li>word lists cover things regex can't, like codenames and customer-confidential terms.</li>
+    <li>regex is rust syntax and must be bounded: use <code>{`{1,64}`}</code>, not <code>+</code> or <code>*</code>.</li>
+  </ul>
+
+  <h2># docs</h2>
+  <ul class="plain">
+    <li><a href="https://developers.cloudflare.com/cloudflare-one/data-loss-prevention/dlp-profiles/" rel="noopener">dlp profiles</a></li>
+    <li><a href="https://developers.cloudflare.com/cloudflare-one/data-loss-prevention/detection-entries/configure-detection-entries/" rel="noopener">detection entries</a></li>
+  </ul>
+  <style>.ascii { background:#0d0d0d; padding:1rem; overflow-x:auto; color:#888; font-size:.85rem; line-height:1.2; }</style>
+</Layout>

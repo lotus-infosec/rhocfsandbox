@@ -1,0 +1,61 @@
+---
+import Layout from '../../../layouts/Layout.astro';
+---
+<Layout title="dex · rhocfsandbox" active="zt">
+  <h1><span class="prompt">demo: digital experience monitoring (dex)</span></h1>
+  <p class="dim">
+    "the app is slow" is the hardest ticket to work. dex has every device
+    running the cloudflare one client measure the path to the apps you care
+    about: http timing (dns, tls, ttfb, full load) and traceroute hop by hop.
+    two tests here point at this site from every enrolled device in the org, so
+    the dashboard shows what reaching rhocfsandbox.com is like from each one.
+  </p>
+  <div class="callout info">
+    <strong>where the results live.</strong> dex results are in the zero trust
+    dashboard, not public. you're the target: every load of this page is the
+    kind of request the http test measures.
+  </div>
+
+  <h2># what's the config</h2>
+  <table class="kv">
+    <tr><td><code>SITE_dex_http_rhocfsandbox</code></td><td>http GET <code>https://rhocfsandbox.com/</code> · every 30 minutes · <span class="green">enabled</span></td></tr>
+    <tr><td><code>SITE_dex_traceroute_rhocfsandbox</code></td><td>traceroute to <code>rhocfsandbox.com</code> · every 30 minutes · <span class="green">enabled</span></td></tr>
+    <tr><td>scope</td><td>whole fleet (no dex rule). a dex rule can narrow a test to a group, os, or device profile.</td></tr>
+    <tr><td>also always on</td><td>fleet status: connected devices, mode, colo, client version</td></tr>
+    <tr><td>dashboard</td><td>insights → digital experience → tests / fleet status</td></tr>
+  </table>
+
+  <h2># what the http test measures</h2>
+  <table class="kv">
+    <tr><td>dns</td><td>time to resolve the hostname</td></tr>
+    <tr><td>tls handshake</td><td>time to set up tls with the edge</td></tr>
+    <tr><td>time to first byte</td><td>server response time</td></tr>
+    <tr><td>resource fetch</td><td>full response</td></tr>
+    <tr><td>http status</td><td>availability over time, per device and colo</td></tr>
+  </table>
+
+  <h2># how it works</h2>
+  <pre class="ascii">{`
+  ┌──────────┐  every 30m  http GET + traceroute   ┌──────────────────┐
+  │ device   │────────────────────────────────────▶│ rhocfsandbox.com │
+  │ (client) │                                     └──────────────────┘
+  └────┬─────┘
+       │ results + device state (cpu, memory, wifi, colo)
+       ▼
+  dex dashboard ──▶ per-device drill down · availability · alerts (slo / z-score)
+  `}</pre>
+
+  <h2># why this matters</h2>
+  <ul class="plain">
+    <li>separates "the user's wi-fi" from "the isp" from "the app" with data instead of guesses.</li>
+    <li>notifications fire when availability drops below an slo or latency spikes.</li>
+    <li>remote captures (pcap + diagnostics) can be pulled from a device without asking the user to run anything.</li>
+  </ul>
+
+  <h2># docs</h2>
+  <ul class="plain">
+    <li><a href="https://developers.cloudflare.com/cloudflare-one/insights/dex/tests/" rel="noopener">dex synthetic tests</a></li>
+    <li><a href="https://developers.cloudflare.com/cloudflare-one/insights/dex/rules/" rel="noopener">dex rules</a></li>
+  </ul>
+  <style>.ascii { background:#0d0d0d; padding:1rem; overflow-x:auto; color:#888; font-size:.85rem; line-height:1.2; }</style>
+</Layout>

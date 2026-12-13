@@ -1,0 +1,51 @@
+---
+import Layout from '../../../layouts/Layout.astro';
+---
+<Layout title="posture-native · rhocfsandbox" active="zt">
+  <h1><span class="prompt">demo: device posture checks</span></h1>
+  <p class="dim">
+    identity says who. posture says from what. the cloudflare one client
+    reports facts about the device (client running, traffic going through
+    gateway, os version, disk encryption, firewall, a file or process present)
+    and access policies can require them. right user, unmanaged laptop: denied.
+  </p>
+
+  <h2># try it</h2>
+  <a class="demo" href="/zt/posture-native/enter/">enter the posture-gated page</a>
+  <p class="dim">only the site owner, and only from a device running the client with gateway filtering on. everyone else sees the gate.</p>
+
+  <h2># what's the rule</h2>
+  <table class="kv">
+    <tr><td>access application</td><td><code>SITE_zt_posture_native</code> · <code>/zt/posture-native/enter</code></td></tr>
+    <tr><td>policy</td><td><code>SITE_zt_owner_posture</code> · allow</td></tr>
+    <tr><td>include</td><td>site owner identities</td></tr>
+    <tr><td>require</td><td>posture check <code>Warp</code> (client connected to this org) and <code>Gateway</code> (traffic going through gateway)</td></tr>
+    <tr><td>other checks in the org</td><td><code>OS Mac Check</code> (minimum macos version)</td></tr>
+    <tr><td>dashboard</td><td>reusable components → posture checks · access controls → applications</td></tr>
+  </table>
+
+  <h2># how it works</h2>
+  <pre class="ascii">{`
+  device (client) ──posture report──▶ cloudflare
+        │                               │ warp: yes  gateway: yes  os: 15.2
+        ▼                               ▼
+  /zt/posture-native/enter ──▶ access policy
+                                 include: owner identity
+                                 require: warp AND gateway
+                                   ├─ all pass ──▶ page
+                                   └─ any fail ──▶ branded denied page
+  `}</pre>
+
+  <h2># why this matters</h2>
+  <ul class="plain">
+    <li>stolen credentials alone stop working when the app also requires a managed device.</li>
+    <li>posture is re-checked during the session, not just at sign-in.</li>
+    <li>the same checks work in gateway policies, and third-party edr signals (crowdstrike, sentinelone, intune) plug in the same way. see <a href="/zt/posture-edr/">/zt/posture-edr</a>.</li>
+  </ul>
+
+  <h2># docs</h2>
+  <ul class="plain">
+    <li><a href="https://developers.cloudflare.com/cloudflare-one/reusable-components/posture-checks/" rel="noopener">device posture checks</a></li>
+  </ul>
+  <style>.ascii { background:#0d0d0d; padding:1rem; overflow-x:auto; color:#888; font-size:.85rem; line-height:1.2; }</style>
+</Layout>

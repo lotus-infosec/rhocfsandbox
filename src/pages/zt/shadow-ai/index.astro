@@ -1,0 +1,56 @@
+---
+import Layout from '../../../layouts/Layout.astro';
+import ZtDeviceNote from '../../../components/ZtDeviceNote.astro';
+---
+<Layout title="shadow-ai · rhocfsandbox" active="zt">
+  <h1><span class="prompt">demo: shadow it + shadow ai</span></h1>
+  <p class="dim">
+    you can't govern apps you don't know about. gateway sees every app people
+    actually use, maps it to the app library, and lets you mark each one
+    approved, in review, or unapproved. that status then works as a policy
+    selector: one rule covers "every ai app we haven't approved", including the
+    ones that launch next month.
+  </p>
+  <ZtDeviceNote />
+
+  <h2># what's the config</h2>
+  <table class="kv">
+    <tr><td>approved</td><td>ChatGPT, Claude</td></tr>
+    <tr><td>in review</td><td>Perplexity</td></tr>
+    <tr><td>unapproved</td><td>DeepSeek, Slack (pre-existing)</td></tr>
+    <tr><td>gateway http policy</td><td><code>SITE_gw_http_block_unapproved_ai</code> · block · <span class="yellow">disabled by default</span></td></tr>
+    <tr><td>expression</td><td><code>{`any(app.type.ids[*] in {25}) and any(app.statuses[*] == "unapproved")`}</code> (25 = artificial intelligence)</td></tr>
+    <tr><td>dashboard</td><td>team &amp; resources → applications (app library) · insights → shadow it</td></tr>
+  </table>
+
+  <h2># trigger it (enrolled device)</h2>
+  <ol style="padding-left:1.5rem;color:var(--fg-dim)">
+    <li>with the rule on, open chatgpt.com: allowed (approved)</li>
+    <li>open chat.deepseek.com: block page (unapproved ai app)</li>
+    <li>perplexity stays allowed while "in review". move it to unapproved and it's blocked, no policy edit</li>
+  </ol>
+
+  <h2># how it works</h2>
+  <pre class="ascii">{`
+  gateway logs ──▶ app library match ──▶ shadow it dashboard
+                                          │ admin sets status
+                                          ▼
+       approved · in review · unapproved · unreviewed
+                                          │
+  http policy: app type = ai AND status = unapproved ──▶ block
+  `}</pre>
+
+  <h2># why this matters</h2>
+  <ul class="plain">
+    <li>discovery first: see which ai tools are in use, by whom, and how much, before writing any policy.</li>
+    <li>status-based rules keep up on their own as the app list changes.</li>
+    <li>pair with <a href="/zt/dlp-ai-prompt/">ai prompt protection</a> to allow the approved tools while blocking sensitive prompts.</li>
+  </ul>
+
+  <h2># docs</h2>
+  <ul class="plain">
+    <li><a href="https://developers.cloudflare.com/cloudflare-one/team-and-resources/app-library/" rel="noopener">app library</a></li>
+    <li><a href="https://developers.cloudflare.com/cloudflare-one/insights/analytics/shadow-it-discovery/" rel="noopener">shadow it discovery</a></li>
+  </ul>
+  <style>.ascii { background:#0d0d0d; padding:1rem; overflow-x:auto; color:#888; font-size:.85rem; line-height:1.2; }</style>
+</Layout>

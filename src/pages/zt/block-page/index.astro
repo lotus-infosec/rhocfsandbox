@@ -1,0 +1,61 @@
+---
+import Layout from '../../../layouts/Layout.astro';
+import ZtDeviceNote from '../../../components/ZtDeviceNote.astro';
+const sample = '/zt/block-page/landing/?cf_site_uri=https%3A%2F%2Frhocfsandbox.com%2Fapi%2Fgateway-test%3Fcategory%3Dphishing&cf_filter=http&cf_rule_id=00000000-0000-0000-0000-000000000000&cf_request_categories=Phishing&cf_user_email=you%40example.com&cf_source_ip=203.0.113.5&cf_application_name=';
+---
+<Layout title="block-page · rhocfsandbox" active="zt">
+  <h1><span class="prompt">demo: gateway custom block page</span></h1>
+  <p class="dim">
+    when gateway blocks something, the default page says "blocked" and not
+    much else. a redirect block page sends the user to a url you control and
+    appends the context: which url, which rule, which category, who. this site
+    hosts one, so the person who got blocked sees why, and the help desk gets a
+    rule id instead of a screenshot.
+  </p>
+  <ZtDeviceNote />
+
+  <h2># see it</h2>
+  <a class="demo" href={sample}>open the block page with sample context</a>
+  <p class="dim">that's exactly what an enrolled device lands on, with made-up values in the query string.</p>
+
+  <h2># trigger it (enrolled device)</h2>
+  <pre><code>{`# with SITE_gw_http_block_page_demo on, from a device running the cloudflare one client:
+curl -sI "https://rhocfsandbox.com/api/gateway-test?category=phishing"
+# HTTP/2 307
+# location: https://rhocfsandbox.com/zt/block-page/landing/?cf_site_uri=...&cf_rule_id=...`}</code></pre>
+
+  <h2># what's the rule</h2>
+  <table class="kv">
+    <tr><td>gateway http policy</td><td><code>SITE_gw_http_block_page_demo</code> · action: block · <span class="yellow">disabled by default</span></td></tr>
+    <tr><td>expression</td><td><code>{`http.request.host == "rhocfsandbox.com" and http.request.uri.path == "/api/gateway-test" and http.request.uri.query matches "category=phishing"`}</code></td></tr>
+    <tr><td>block behavior</td><td>per-policy override: redirect to <code>/zt/block-page/landing/</code> · send policy context: on</td></tr>
+    <tr><td>account default</td><td>every other block policy keeps the account-level block page setting</td></tr>
+    <tr><td>dashboard</td><td>traffic policies → firewall policies → http → policy → configure policy settings → modify gateway block behavior</td></tr>
+  </table>
+
+  <h2># how it works</h2>
+  <pre class="ascii">{`
+  device ──▶ gateway http policy match (block)
+                    │
+                    ▼  307 redirect + context
+  https://rhocfsandbox.com/zt/block-page/landing/
+     ?cf_site_uri=...&cf_rule_id=...&cf_filter=http
+     &cf_request_categories=...&cf_user_email=...
+                    │
+                    ▼
+  page reads the query string and renders it. nothing is stored.
+  `}</pre>
+
+  <h2># why this matters</h2>
+  <ul class="plain">
+    <li>users get an explanation and a next step instead of a dead end.</li>
+    <li>tickets arrive with a rule id, url, and filter, so triage is a lookup, not a guessing game.</li>
+    <li>the override is per policy: one rule can send people to an exception request form while the rest keep the default page.</li>
+  </ul>
+
+  <h2># docs</h2>
+  <ul class="plain">
+    <li><a href="https://developers.cloudflare.com/cloudflare-one/reusable-components/custom-pages/gateway-block-page/" rel="noopener">gateway block page</a></li>
+  </ul>
+  <style>.ascii { background:#0d0d0d; padding:1rem; overflow-x:auto; color:#888; font-size:.85rem; line-height:1.2; }</style>
+</Layout>

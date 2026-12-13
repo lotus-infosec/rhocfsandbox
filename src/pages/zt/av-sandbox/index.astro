@@ -1,0 +1,65 @@
+---
+import Layout from '../../../layouts/Layout.astro';
+import ZtDeviceNote from '../../../components/ZtDeviceNote.astro';
+---
+<Layout title="av-sandbox · rhocfsandbox" active="zt">
+  <h1><span class="prompt">demo: gateway antivirus + file sandbox</span></h1>
+  <p class="dim">
+    gateway scans files on the way down (and up) for known malware, inline,
+    before they reach the device. the eicar test file is the standard way to
+    prove it: a harmless 68-byte string every antivirus engine flags on purpose.
+    file sandboxing goes further by detonating unknown files in an isolated
+    windows vm before releasing them.
+  </p>
+  <ZtDeviceNote staged={false} />
+
+  <h2># trigger it</h2>
+  <a class="demo warn" href="/api/zt/eicar">download eicar.com.txt</a>
+  <ul class="plain">
+    <li><strong>enrolled device:</strong> gateway antivirus blocks the download and shows the block page (<code>cf_filter=av</code> in the context).</li>
+    <li><strong>anywhere else:</strong> your own antivirus or browser may quarantine it. that's the test file doing its job. it can't do anything.</li>
+  </ul>
+
+  <h2># try from your terminal</h2>
+  <pre><code>{`# enrolled device: gateway refuses the file
+curl -s -o eicar.txt -w "%{http_code}\\n" https://rhocfsandbox.com/api/zt/eicar
+
+# the file itself, so you can see it's just text
+curl -s https://rhocfsandbox.com/api/zt/eicar; echo`}</code></pre>
+
+  <h2># what's the config</h2>
+  <table class="kv">
+    <tr><td>antivirus scanning</td><td>on for downloads and uploads · fail closed · os notification on block</td></tr>
+    <tr><td>policy needed</td><td>none. antivirus applies to all inspected http traffic once turned on (do not inspect skips it)</td></tr>
+    <tr><td>prerequisites</td><td>tls decryption on</td></tr>
+    <tr><td>file sandbox</td><td><span class="mute">not enabled on this account.</span> uses the <code>quarantine</code> action on an http policy with chosen file types (exe, pdf, office, zip, rar). first-seen files are held while the sandbox runs them.</td></tr>
+    <tr><td>dashboard</td><td>traffic policies → traffic settings → anti-virus scanning</td></tr>
+  </table>
+
+  <h2># how it works</h2>
+  <pre class="ascii">{`
+  device ──▶ gateway (decrypted) ──▶ origin
+                 ▲                      │ file
+                 │                      ▼
+           block page  ◀── av engine: known bad? ── yes
+                                        │ no
+                           (sandbox) first seen + quarantine policy?
+                                ├─ yes: detonate in vm, verdict, then release/block
+                                └─ no : deliver
+  `}</pre>
+
+  <h2># why this matters</h2>
+  <ul class="plain">
+    <li>one scan in the network path covers every device, including ones without endpoint av.</li>
+    <li>fail closed means a scan error blocks the file instead of letting it through.</li>
+    <li>the sandbox catches files nobody has a signature for yet.</li>
+  </ul>
+
+  <h2># docs</h2>
+  <ul class="plain">
+    <li><a href="https://developers.cloudflare.com/cloudflare-one/traffic-controls/http-policies/antivirus-scanning/" rel="noopener">anti-virus scanning</a></li>
+    <li><a href="https://developers.cloudflare.com/cloudflare-one/traffic-controls/http-policies/file-sandboxing/" rel="noopener">file sandboxing</a></li>
+    <li><a href="https://www.eicar.org/download-anti-malware-testfile/" rel="noopener">eicar test file (eicar.org, third party)</a></li>
+  </ul>
+  <style>.ascii { background:#0d0d0d; padding:1rem; overflow-x:auto; color:#888; font-size:.85rem; line-height:1.2; }</style>
+</Layout>
