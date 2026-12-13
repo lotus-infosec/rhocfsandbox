@@ -18,8 +18,8 @@ import { ZT_LAB } from '../../../data/zt';
   <div class="log-out" id="out"><span class="dim">click the button…</span></div>
 
   <h2># try from your terminal</h2>
-  <pre><code>{`# no token: access never forwards the request. you get a redirect to the login page
-curl -s -o /dev/null -w "%{http_code} -> %{redirect_url}\\n" https://rhocfsandbox.com/api/zt/service-check
+  <pre><code>{`# no token: access never forwards the request. a service-auth-only app answers 403
+curl -s -o /dev/null -w "%{http_code}\\n" https://rhocfsandbox.com/api/zt/service-check
 
 # with a token (yours would come from zero trust > access > service credentials)
 curl -s https://rhocfsandbox.com/api/zt/service-check \\
@@ -34,7 +34,7 @@ curl -s https://rhocfsandbox.com/api/zt/service-check \\
   └──────────┘                          │ include: 1 token     │
                                         └──────────┬───────────┘
                          valid token: mint jwt,    │   no / bad token:
-                         forward to origin         │   302 to login
+                         forward to origin         │   403, origin never hit
                                                    ▼
                                         ┌──────────────────────┐
                                         │ pages function       │
