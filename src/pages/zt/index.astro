@@ -2,11 +2,10 @@
 import Layout from '../../layouts/Layout.astro';
 import { catalog, AREAS } from '../../data/zt';
 
-const badge = { live: ['live', 'live'], explainer: ['explainer', 'warn'], planned: ['coming soon', 'info'] } as const;
+const badge = { live: ['live', 'live'], planned: ['coming soon', 'info'] } as const;
 const groups = AREAS.map((area) => ({ area, items: catalog.filter((i) => i.area === area) })).filter((g) => g.items.length);
 const counts = {
   live: catalog.filter((i) => i.status === 'live').length,
-  explainer: catalog.filter((i) => i.status === 'explainer').length,
   planned: catalog.filter((i) => i.status === 'planned').length,
 };
 ---
@@ -16,21 +15,22 @@ const counts = {
     every cloudflare one (zero trust / sase) product area, one place. some of
     these you can poke at right now from this browser. some need a device
     enrolled in a zero trust org. some need hardware or a saas tenant this
-    sandbox doesn't have yet, so they're explainers until the lab catches up.
+    sandbox doesn't have yet, so those pages walk through how the product is
+    wired and what it would take to run it hands-on here.
   </p>
 
   <table class="kv">
-    <tr><td><span class="badge live" style="margin:0">live</span></td><td>{counts.live} working demos. each card says what you need to try it.</td></tr>
-    <tr><td><span class="badge warn" style="margin:0">explainer</span></td><td>{counts.explainer} pages: what the product does, how it's wired, what it would take to run it live here.</td></tr>
+    <tr><td><span class="badge live" style="margin:0">live</span></td><td>{counts.live} pages up now. each card says what you need to try it.</td></tr>
     <tr><td><span class="badge info" style="margin:0">coming soon</span></td><td>{counts.planned} demos on the build list.</td></tr>
   </table>
 
   <div class="callout info">
     <strong>about the sign-in gates.</strong> most access demos let anyone reach
     the cloudflare access login, but only the site owner's identities are on the
-    allow list. the gate itself is the demo: you'll see which identity
-    providers are offered, and if you sign in with your own email you get the
-    branded access-denied page from <a href="/zt/custom-pages/">/zt/custom-pages</a>.
+    allow list. the gate itself is the demo: you'll see the
+    <a href="/zt/login-page/">custom login page</a> and which identity providers
+    are offered, and if you sign in with your own email you get the branded
+    access-denied page from <a href="/zt/custom-pages/">/zt/custom-pages</a>.
   </div>
 
   {groups.map((g) => (

@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>access denied · SITE_zt_custom_pages · rhocfsandbox</title>
+<style>
+body{background:#0a0a0a;color:#d4d4d4;font:15px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;margin:0;padding:3rem 1.5rem}
+main{max-width:720px;margin:0 auto}h1{color:#ff6b6b;font-size:1.4rem;margin:0 0 1rem}
+.p{color:#f6821f}.d{color:#888}a{color:#00d4ff}code{color:#ffd166}
+pre{background:#111;border:1px solid #222;padding:1rem;overflow-x:auto;color:#888}
+</style></head><body><main>
+<p class="d" style="border:1px dashed #333;padding:.5rem">static preview with sample values. the real page is served by cloudflare access after a denied sign-in: <a href="https://rhocfsandbox.com/zt/custom-pages/enter/">trigger it</a></p>
+<h1><span class="p">$</span> access-check --result denied</h1>
+<p>you authenticated successfully, but the <span class="p">cloudflare access</span> policy on this demo doesn't include your identity.</p>
+<p class="d">signed in as <code>you@example.com</code></p>
+<p class="d">ray id: <code>0123456789abcdef</code></p>
+<p class="d">that's the demo working. identity proved who you are, then the policy decided you're not on the list. no request ever reached the origin.</p>
+<pre>
+  you ──▶ idp login ──▶ access policy ──▶ ✗ forbidden (this page)
+                              │
+                              └──▶ ✓ allowed ──▶ origin
+</pre>
+<p class="d">this page is an access <code>custom page</code> (type: identity denied), branded to match the site. it replaces cloudflare's default "that account does not have access" screen.</p>
+<p><a href="https://rhocfsandbox.com/zt/">← back to /zt</a></p>
+</main></body></html>

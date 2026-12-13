@@ -8,7 +8,7 @@ import { ZT_LAB } from '../../../data/zt';
     when access says no, the default screen is generic. custom pages replace
     it with your own html: your branding, your help-desk link, your wording.
     every access demo under <a href="/zt/">/zt</a> uses the same branded
-    "forbidden" page, so this is the one you can actually trigger yourself.
+    denial pages, so this is the one you can actually trigger yourself.
   </p>
 
   <h2># try it (you can do this one)</h2>
@@ -20,14 +20,26 @@ import { ZT_LAB } from '../../../data/zt';
   </ol>
   <a class="demo" href="/zt/custom-pages/enter/">sign in and get denied</a>
   <p class="dim">nothing is stored beyond the standard access authentication log entry for that sign-in.</p>
+  <p class="dim">don't want to sign in? <a href="/zt/custom-pages/denied-preview">view a static copy of the denied page</a> (same html, sample values).</p>
 
   <h2># the app launcher</h2>
   <p class="dim">the same org also has an app launcher: one page listing every access app a signed-in user is allowed to open.</p>
   <a class="demo" href={`${ZT_LAB}/app-launcher`}>open the app launcher</a>
 
+  <h2># two denial types</h2>
+  <p class="dim">
+    access splits denials in two. <strong>identity denied</strong> means you proved
+    who you are and the policy still said no. <strong>forbidden</strong> means a
+    non-identity rule failed, like a missing service token. each type takes its
+    own template, so a site that only customizes one still shows cloudflare's
+    default for the other. the login screen itself is customizable too: see
+    <a href="/zt/login-page/">/zt/login-page</a>.
+  </p>
+
   <h2># what's the config</h2>
   <table class="kv">
-    <tr><td>custom page</td><td><code>SITE_zt_forbidden</code> · type: forbidden · terminal-themed html</td></tr>
+    <tr><td>identity denied page</td><td><code>SITE_zt_identity_denied</code> · shown when you sign in but the policy excludes you · html + liquid (shows your email and ray id)</td></tr>
+    <tr><td>forbidden page</td><td><code>SITE_zt_forbidden</code> · shown for non-identity denials (e.g. a failed service token check) · static html</td></tr>
     <tr><td>attached to</td><td>every <code>SITE_zt_*</code> access application</td></tr>
     <tr><td>access application</td><td><code>SITE_zt_custom_pages</code> · <code>/zt/custom-pages/enter</code> · identity providers: one-time pin, okta</td></tr>
     <tr><td>policy</td><td><code>SITE_zt_owner_allow</code> · allow · site owner identities only</td></tr>

@@ -11,7 +11,15 @@ const { e } = Astro.props as { e: ZtExplainer };
 <Layout title={`${e.slug} · rhocfsandbox`} active="zt" description={e.blurb}>
   <h1><span class="prompt">explainer: {e.title}</span></h1>
   <p class="dim">{e.intro}</p>
-  <p class="mute">part of <a href="/zt/">/zt</a> · area: {e.area} · this one isn't live on the sandbox yet, so it's an explainer.</p>
+  <p class="mute">part of <a href="/zt/">/zt</a> · area: {e.area}</p>
+
+  {e.cta && (
+    <>
+      <h2># try it</h2>
+      <a class="demo" href={e.cta.href}>{e.cta.label}</a>
+      {e.cta.note && <p class="dim">{e.cta.note}</p>}
+    </>
+  )}
 
   {e.sections.map((s) => (
     <>
@@ -28,7 +36,7 @@ const { e } = Astro.props as { e: ZtExplainer };
     </>
   ))}
 
-  <h2># what it would take to run this live here</h2>
+  <h2># what a fuller hands-on demo here would need</h2>
   <ul class="plain">{e.liveNeeds.map((n) => <li>{n}</li>)}</ul>
 
   {e.related && e.related.length > 0 && (

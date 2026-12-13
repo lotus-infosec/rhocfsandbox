@@ -359,6 +359,17 @@ network == "office"`,
 # identity_update_behavior: automatic | reauth | no_action`,
       },
       {
+        heading: 'on this site: the it group gate',
+        body: 'okta pushes two groups into this org over scim: it and cf_dash_users. the /itgroup path sits behind an access app that only offers okta and only lets in one test user, and only while okta says that user is in the it group. pull the user out of it in okta and the next login is denied.',
+        kv: [
+          ['access application', 'Block_Non_IT_Group · rhocfsandbox.com/itgroup · identity providers: okta only'],
+          ['policy', 'IT_Group_Only · allow'],
+          ['include', 'email: a single okta test user'],
+          ['require', 'saml attribute groups = IT (from okta)'],
+          ['gateway side', 'a staged dns rule, NotIn_IT_Group_Block, uses the same synced group: not(any(identity.groups.name[*] in {"IT"})). it is switched off by default.'],
+        ],
+      },
+      {
         heading: 'gotchas',
         list: [
           'okta: user sync and group sync are separate. configure push groups, and keep pushed groups aligned with the oidc groups claim.',
@@ -369,10 +380,10 @@ network == "office"`,
         ],
       },
     ],
+    cta: { href: '/itgroup/', label: 'hit the it group gate', note: 'okta only. unless you are the test user in the it group, you stop at the okta sign-in or get denied.' },
     liveNeeds: [
-      'an okta or entra tenant with a scim provisioning app',
-      'an identity provider configured in cloudflare one with scim turned on',
-      'a gateway or access policy keyed on a synced group to show deprovisioning in action',
+      'a public walkthrough of a deprovision: remove the user from the okta scim app and watch the session get revoked',
+      'the staged gateway dns rule switched on for an enrolled device to show group-based filtering',
     ],
     related: [
       { href: '/whoami/', label: '/whoami: what identity the request carries' },
@@ -446,6 +457,15 @@ allow   include  login methods             one-time pin
         require  emails ending in          @partner.example`,
       },
       {
+        heading: 'on this site',
+        body: 'the demo app below sets no allowed_idps, so the login page shows every login method this org has: okta (saml), one-time pin, and an oidc provider. the other /zt gates restrict the list to okta and one-time pin, which is the per-app setting in action.',
+        kv: [
+          ['access application', 'SITE_zt_idp_picker · /zt/identity-providers/enter · allowed_idps: (all)'],
+          ['policy', 'SITE_zt_owner_allow · allow · site owner identities only'],
+          ['instant auth', 'off, so the picker is always shown'],
+        ],
+      },
+      {
         heading: 'gotchas',
         list: [
           'login methods, emails, and idp groups are checked at login, not continuously.',
@@ -455,10 +475,9 @@ allow   include  login methods             one-time pin
         ],
       },
     ],
+    cta: { href: '/zt/identity-providers/enter/', label: 'open the login picker', note: 'every login method in the org is offered. only the site owner gets through; anyone else lands on the branded denied page.' },
     liveNeeds: [
-      'at least two login methods configured (e.g. github plus one-time pin)',
-      'an access app on a lab hostname that offers both',
-      'a policy that uses login methods so the difference is visible',
+      'a second app whose policy keys on login method, so okta and one-time pin produce different results',
     ],
     related: [
       { href: '/whoami/', label: '/whoami: what identity the request carries' },

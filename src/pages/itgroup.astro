@@ -1,0 +1,9 @@
+---
+import Layout from '../layouts/Layout.astro';
+---
+<Layout title="itgroup · rhocfsandbox" active="zt">
+  <h1><span class="prompt">access granted: it group only</span></h1>
+  <p><span class="green">✓</span> okta says you're in the <code>IT</code> group, and the access policy on <code>/itgroup</code> let you through.</p>
+  <p class="dim">group membership comes from okta: the saml assertion at login, with the group itself synced into cloudflare one over scim.</p>
+  <p><a href="/zt/scim/">← back to /zt/scim</a> · <a href="/zt/">/zt</a></p>
+</Layout>

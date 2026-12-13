@@ -52,6 +52,7 @@ const live: ZtItem[] = [
   { href: '/zt/mfa/', title: 'access: independent mfa', area: 'access', status: 'live', needs: OWNER_GATE, blurb: 'cloudflare-enforced mfa (totp, security key, biometrics) on top of whatever the idp did.' },
   { href: '/zt/temp-auth/', title: 'access: temporary authentication', area: 'access', status: 'live', needs: OWNER_GATE, blurb: 'just-in-time access: request, approver gets an email, access expires on its own.' },
   { href: '/zt/custom-pages/', title: 'access: custom pages', area: 'access', status: 'live', needs: 'any browser + an email you can receive a one-time pin at', blurb: 'sign in with your own email and land on a branded access-denied page instead of the default.' },
+  { href: '/zt/login-page/', title: 'access: custom login page', area: 'access', status: 'live', needs: ANY_BROWSER, blurb: 'the access sign-in screen, rebranded org-wide to match this site. open any gate to see it.' },
   { href: '/zt/worker-origin/', title: 'access: workers as the origin', area: 'access', status: 'live', needs: OWNER_GATE, blurb: 'access in front of a worker. the worker independently verifies the jwt before rendering.' },
   { href: '/zt/saas-saml/', title: 'access for saas: saml idp', area: 'access for saas', status: 'live', needs: ANY_BROWSER, blurb: 'access acting as the saml identity provider for a saas app. pull the live idp metadata.' },
   { href: '/zt/isolate-app/', title: 'access: isolate application', area: 'browser isolation', status: 'live', needs: OWNER_GATE, blurb: 'an access policy that forces the app to render inside remote browser isolation.' },
@@ -92,8 +93,8 @@ const fromExplainers: ZtItem[] = explainers.map((e) => ({
   href: `/zt/${e.slug}/`,
   title: e.title,
   area: e.area,
-  status: 'explainer' as ZtStatus,
-  needs: 'reading',
+  status: 'live' as ZtStatus,
+  needs: e.cta ? OWNER_GATE : ANY_BROWSER,
   blurb: e.blurb,
 }));
 
