@@ -1,0 +1,45 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import { explainers } from '../../data/zt';
+import type { ZtExplainer } from '../../data/zt/types';
+
+export function getStaticPaths() {
+  return explainers.map((e) => ({ params: { slug: e.slug }, props: { e } }));
+}
+const { e } = Astro.props as { e: ZtExplainer };
+---
+<Layout title={`${e.slug} · rhocfsandbox`} active="zt" description={e.blurb}>
+  <h1><span class="prompt">explainer: {e.title}</span></h1>
+  <p class="dim">{e.intro}</p>
+  <p class="mute">part of <a href="/zt/">/zt</a> · area: {e.area} · this one isn't live on the sandbox yet, so it's an explainer.</p>
+
+  {e.sections.map((s) => (
+    <>
+      <h2># {s.heading}</h2>
+      {s.ascii && <pre class="ascii">{s.ascii.replace(/^\n/, '').replace(/\s+$/, '')}</pre>}
+      {s.body && <p class="dim">{s.body}</p>}
+      {s.kv && (
+        <table class="kv">
+          {s.kv.map(([k, v]) => <tr><td><strong>{k}</strong></td><td>{v}</td></tr>)}
+        </table>
+      )}
+      {s.list && <ul class="plain">{s.list.map((li) => <li>{li}</li>)}</ul>}
+      {s.code && <pre><code>{s.code.replace(/^\n/, '').replace(/\s+$/, '')}</code></pre>}
+    </>
+  ))}
+
+  <h2># what it would take to run this live here</h2>
+  <ul class="plain">{e.liveNeeds.map((n) => <li>{n}</li>)}</ul>
+
+  {e.related && e.related.length > 0 && (
+    <>
+      <h2># related on this site</h2>
+      <ul class="plain">{e.related.map((r) => <li><a href={r.href}>{r.label}</a></li>)}</ul>
+    </>
+  )}
+
+  <h2># docs</h2>
+  <ul class="plain">{e.refs.map((r) => <li><a href={r.url} rel="noopener">{r.title}</a></li>)}</ul>
+
+  <style>.ascii { background:#0d0d0d; padding:1rem; overflow-x:auto; color:#888; font-size:.85rem; line-height:1.2; }</style>
+</Layout>

@@ -1,0 +1,38 @@
+---
+import Layout from '../../../layouts/Layout.astro';
+---
+<Layout title="isolate-app · rhocfsandbox" active="zt">
+  <h1><span class="prompt">demo: access + isolate application</span></h1>
+  <p class="dim">
+    sometimes you want people in, but not with their own browser. contractors
+    on unmanaged laptops, for example. an access policy with "isolate
+    application" turned on sends the session through cloudflare remote browser
+    isolation: the page runs in a browser at the edge and only draw commands
+    reach the user. no client to install. pair it with isolation controls to
+    stop copy, paste, download, or print.
+  </p>
+
+  <h2># try it</h2>
+  <a class="demo" href="/zt/isolate-app/enter/">enter the isolated app</a>
+  <p class="dim">only the site owner is on the allow list. for the owner, the url changes to the team's <code>/browser/</code> path after sign-in. that's the isolation session.</p>
+
+  <h2># how it works</h2>
+  <pre class="ascii">{`
+  ┌─────────┐ sign in  ┌──────────────┐ isolate   ┌─────────────────────┐
+  │ browser │─────────▶│ access       │──────────▶│ remote browser      │
+  │ (yours) │          │ policy:      │           │ at cloudflare edge  │
+  └────▲────┘          │ isolation on │           │ loads the real app  │
+       │               └──────────────┘           └──────────┬──────────┘
+       │      vector draw commands only (no html/js)         │
+       └─────────────────────────────────────────────────────┘
+  `}</pre>
+
+  <h2># what's the config</h2>
+  <table class="kv">
+    <tr><td>access application</td><td><code>SITE_zt_isolate_app</code> · <code>/zt/isolate-app/enter</code></td></tr>
+    <tr><td>policy</td><td><code>SITE_zt_isolate_owner</code> · allow · isolate application: on</td></tr>
+    <tr><td>prerequisite</td><td>clientless web isolation enabled on the account (zero trust → settings → browser isolation)</td></tr>
+    <tr><td>related</td><td><a href="/zt/rbi-clientless/">/zt/rbi-clientless</a>: isolate any url, not just an access app</td></tr>
+  </table>
+  <style>.ascii { background:#0d0d0d; padding:1rem; overflow-x:auto; color:#888; font-size:.85rem; line-height:1.2; }</style>
+</Layout>

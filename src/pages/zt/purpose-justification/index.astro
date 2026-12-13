@@ -1,0 +1,44 @@
+---
+import Layout from '../../../layouts/Layout.astro';
+---
+<Layout title="purpose-justification · rhocfsandbox" active="zt">
+  <h1><span class="prompt">demo: access purpose justification</span></h1>
+  <p class="dim">
+    some apps shouldn't just check who you are, they should ask why you're
+    here. with purpose justification on, access stops an allowed user after
+    login and makes them type a reason. the reason is written to the access
+    audit log alongside the identity, app, and time. it's a speed bump with a
+    paper trail: great for prod consoles, payroll, and break-glass tools.
+  </p>
+
+  <h2># try it</h2>
+  <a class="demo" href="/zt/purpose-justification/enter/">enter the gated page</a>
+  <p class="dim">
+    sign-in here is limited to the site owner. if that's not you, you'll still
+    see the access gate and the identity providers offered, and signing in with
+    your own email lands you on the branded access-denied page. the owner sees
+    the justification prompt next.
+  </p>
+
+  <h2># or from your terminal</h2>
+  <pre><code>{`# the request never reaches the origin: access answers with a redirect to sign-in
+curl -s -o /dev/null -w "%{http_code}\\n" https://rhocfsandbox.com/zt/purpose-justification/enter/`}</code></pre>
+
+  <h2># how it works</h2>
+  <pre class="ascii">{`
+  you ──▶ idp sign-in ──▶ policy match ──▶ "why do you need access?" ──▶ page
+                              │                       │
+                              ✗ not on list           └──▶ audit log:
+                              ▼                            who, app, when, reason
+                        branded deny page
+  `}</pre>
+
+  <h2># what's the config</h2>
+  <table class="kv">
+    <tr><td>access application</td><td><code>SITE_zt_purpose_justification</code> · <code>/zt/purpose-justification/enter</code></td></tr>
+    <tr><td>policy</td><td><code>SITE_zt_purpose_justification</code> · allow · include: site owner identities</td></tr>
+    <tr><td>policy setting</td><td>purpose justification: on · custom prompt text</td></tr>
+    <tr><td>where to read the reasons</td><td>zero trust → logs → access authentication logs</td></tr>
+  </table>
+  <style>.ascii { background:#0d0d0d; padding:1rem; overflow-x:auto; color:#888; font-size:.85rem; line-height:1.2; }</style>
+</Layout>

@@ -1,0 +1,47 @@
+---
+import Layout from '../../../layouts/Layout.astro';
+---
+<Layout title="worker-origin · rhocfsandbox" active="zt">
+  <h1><span class="prompt">demo: access in front of a worker</span></h1>
+  <p class="dim">
+    the origin behind access doesn't have to be a server. here it's a
+    cloudflare worker on its own hostname. access authenticates the user,
+    injects a signed jwt in the <code>Cf-Access-Jwt-Assertion</code> header,
+    and the worker re-verifies that jwt itself (signature, audience, expiry)
+    before rendering. if someone found a way around access, the worker would
+    still refuse them.
+  </p>
+
+  <h2># try it</h2>
+  <a class="demo" href="https://zt-worker.rhocfsandbox.com/">open zt-worker.rhocfsandbox.com</a>
+  <p class="dim">only the site owner is on the allow list. after sign-in the worker renders the verified identity, and <code>/json</code> returns the same as json.</p>
+
+  <h2># or from your terminal</h2>
+  <pre><code>{`# access answers first: redirect to sign-in, the worker never runs
+curl -s -o /dev/null -w "%{http_code}\\n" https://zt-worker.rhocfsandbox.com/`}</code></pre>
+
+  <h2># how the worker checks the jwt</h2>
+  <pre><code>{`const jwt = req.headers.get('cf-access-jwt-assertion');
+if (!jwt) return new Response('403', { status: 403 });
+
+// 1. fetch the team's public keys: https://<team>.cloudflareaccess.com/cdn-cgi/access/certs
+// 2. find the key by kid, verify the rs256 signature with webcrypto
+// 3. check aud contains THIS app's audience tag (bound as an env var)
+// 4. check nbf / exp
+// only then render anything`}</code></pre>
+
+  <h2># what's the config</h2>
+  <table class="kv">
+    <tr><td>worker</td><td><code>site-zt-worker-origin</code> · custom domain <code>zt-worker.rhocfsandbox.com</code></td></tr>
+    <tr><td>access application</td><td><code>SITE_zt_worker_origin</code> · self-hosted · whole hostname</td></tr>
+    <tr><td>policy</td><td><code>SITE_zt_owner_allow</code> · allow · site owner identities</td></tr>
+    <tr><td>worker env</td><td>team domain + application audience tag, plain-text bindings (not secrets: the aud is not sensitive, but it is specific)</td></tr>
+  </table>
+
+  <h2># why this pattern is useful</h2>
+  <ul class="plain">
+    <li>internal tools as workers: no vm, no patching, access in front, identity available in code</li>
+    <li>defense in depth: the app trusts the jwt, not the network path</li>
+    <li>same pattern works for any origin: tunnel-backed apps, pages, or a legacy server</li>
+  </ul>
+</Layout>
