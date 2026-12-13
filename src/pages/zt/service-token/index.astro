@@ -1,0 +1,80 @@
+---
+import Layout from '../../../layouts/Layout.astro';
+import { ZT_LAB } from '../../../data/zt';
+---
+<Layout title="service-token · rhocfsandbox" active="zt">
+  <h1><span class="prompt">demo: access service tokens</span></h1>
+  <p class="dim">
+    not everything that calls an app is a human with a browser. cron jobs, ci
+    pipelines, and other services need in too. an access service token is a
+    client id + secret pair that a machine sends as two headers. the access
+    application on <code>/api/zt/service-check</code> has exactly one policy:
+    "service auth" for one token. no idp, no browser, no exceptions.
+  </p>
+
+  <h2># run it</h2>
+  <p>this button asks a helper worker to call the protected endpoint twice: once bare, once with the token headers. the secret stays inside the worker.</p>
+  <div class="btn-row"><button class="demo" id="run">call with and without the token</button></div>
+  <div class="log-out" id="out"><span class="dim">click the button…</span></div>
+
+  <h2># try from your terminal</h2>
+  <pre><code>{`# no token: access never forwards the request. you get a redirect to the login page
+curl -s -o /dev/null -w "%{http_code} -> %{redirect_url}\\n" https://rhocfsandbox.com/api/zt/service-check
+
+# with a token (yours would come from zero trust > access > service credentials)
+curl -s https://rhocfsandbox.com/api/zt/service-check \\
+  -H "CF-Access-Client-Id: <client-id>.access" \\
+  -H "CF-Access-Client-Secret: <client-secret>"`}</code></pre>
+
+  <h2># how it works</h2>
+  <pre class="ascii">{`
+  ┌──────────┐ CF-Access-Client-Id      ┌──────────────────────┐
+  │ machine  │ CF-Access-Client-Secret  │ access app           │
+  │ (worker) │─────────────────────────→│ policy: service auth │
+  └──────────┘                          │ include: 1 token     │
+                                        └──────────┬───────────┘
+                         valid token: mint jwt,    │   no / bad token:
+                         forward to origin         │   302 to login
+                                                   ▼
+                                        ┌──────────────────────┐
+                                        │ pages function       │
+                                        │ verifies the jwt,    │
+                                        │ reads common_name    │
+                                        └──────────────────────┘
+  `}</pre>
+
+  <h2># what's the config</h2>
+  <table class="kv">
+    <tr><td>access application</td><td><code>SITE_zt_service_token</code> · self-hosted · <code>rhocfsandbox.com/api/zt/service-check</code></td></tr>
+    <tr><td>policy</td><td><code>SITE_zt_service_auth</code> · action: service auth</td></tr>
+    <tr><td>service token</td><td><code>SITE_zt_demo_service_token</code> · 1 year duration</td></tr>
+    <tr><td>where the jwt shows up</td><td><code>Cf-Access-Jwt-Assertion</code> request header · <code>common_name</code> claim = the token's client id, no email</td></tr>
+    <tr><td>dashboard</td><td>zero trust → access controls → service credentials</td></tr>
+  </table>
+
+  <h2># why this matters</h2>
+  <ul class="plain">
+    <li>machines get the same front door as people: one place to grant, rotate, and revoke</li>
+    <li>tokens expire and can be revoked instantly; every call is in the access logs</li>
+    <li>service auth policies skip identity entirely, so there's no browser redirect for a script to choke on</li>
+  </ul>
+
+  <script define:vars={{ ZT_LAB }}>
+    const out = document.getElementById('out');
+    document.getElementById('run').addEventListener('click', async () => {
+      out.innerHTML = '<span class="dim">calling…</span>';
+      try {
+        const d = await (await fetch(ZT_LAB + '/service-token/run', { cache: 'no-store' })).json();
+        const w = d.without_headers, t = d.with_service_token;
+        const body = typeof t.body === 'object' ? JSON.stringify(t.body, null, 2) : String(t.body);
+        out.innerHTML = `
+          <div class="line err">without token: ${w.status}${w.redirected_to ? ' → ' + w.redirected_to : ''}</div>
+          <div class="line ${t.status === 200 ? 'ok' : 'err'}">with service token: ${t.status}</div>
+          <pre style="margin:.5rem 0 0">${body.replace(/</g, '&lt;')}</pre>`;
+      } catch (e) {
+        out.innerHTML = `<div class="line err">failed: ${e.message}</div>`;
+      }
+    });
+  </script>
+  <style>.ascii { background:#0d0d0d; padding:1rem; overflow-x:auto; color:#888; font-size:.85rem; line-height:1.2; }</style>
+</Layout>

@@ -1,0 +1,16 @@
+---
+// Shared layout for /zt/<slug>/enter pages: the page you only see after
+// cloudflare access lets you through.
+import Layout from '../layouts/Layout.astro';
+import ZtIdentity from './ZtIdentity.astro';
+interface Props { slug: string; title: string }
+const { slug, title } = Astro.props;
+---
+<Layout title={`${slug}/enter · rhocfsandbox`} active="zt">
+  <h1><span class="prompt">access granted: {title}</span></h1>
+  <p><span class="green">✓</span> cloudflare access evaluated the policy on this path and let you through.</p>
+  <slot />
+  <h2># your access identity (from the jwt access injected)</h2>
+  <ZtIdentity slug={slug} />
+  <p><a href={`/zt/${slug}/`}>← back to /zt/{slug}</a> · <a href="/zt/">/zt</a></p>
+</Layout>

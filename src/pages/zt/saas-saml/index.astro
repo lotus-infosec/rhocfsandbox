@@ -1,0 +1,61 @@
+---
+import Layout from '../../../layouts/Layout.astro';
+import { ZT_LAB } from '../../../data/zt';
+---
+<Layout title="saas-saml · rhocfsandbox" active="zt">
+  <h1><span class="prompt">demo: access for saas (saml idp)</span></h1>
+  <p class="dim">
+    access can sit in front of saas apps too. you register the saas app in
+    access, and access becomes the saml identity provider the app trusts. the
+    upstream idp still proves who the user is, but access adds its own policy
+    on top (device posture, country, mfa, groups) before handing the saas app
+    an assertion. this org uses it for sso into the cloudflare dashboard itself.
+  </p>
+
+  <h2># pull the live idp metadata</h2>
+  <p>saml idp metadata is public by design: it's what a saas admin pastes into the app's sso settings.</p>
+  <div class="btn-row"><button class="demo" id="go">fetch saml metadata</button></div>
+  <div class="log-out" id="out"><span class="dim">click the button…</span></div>
+
+  <h2># how it works</h2>
+  <pre class="ascii">{`
+  ┌──────┐ 1. open app   ┌──────────────┐ 2. saml authn request ┌─────────────┐
+  │ user │──────────────▶│ saas app     │──────────────────────▶│ access      │
+  └──┬───┘               │ (sp)         │                       │ (saml idp)  │
+     │                   └──────▲───────┘                       └──────┬──────┘
+     │                          │ 5. signed assertion                  │ 3. sign in
+     │                          └──────────────────────────────────────┤ via okta /
+     │                                                 4. access policy│ otp / ...
+     └─────────────────────────────────────────────────────────────────┘
+  `}</pre>
+
+  <h2># what's the config</h2>
+  <table class="kv">
+    <tr><td>access application</td><td>type: saas · service provider: dash.cloudflare.com (cloudflare dashboard sso)</td></tr>
+    <tr><td>sp entity id</td><td><code>dash.cloudflare.com</code></td></tr>
+    <tr><td>assertion consumer service</td><td><code>https://dash.cloudflare.com/api/v4/saml/acs</code></td></tr>
+    <tr><td>policy</td><td>allow · users in the sandbox email domain · upstream idp: okta</td></tr>
+    <tr><td>same pattern for</td><td>any saml or oidc saas app: github enterprise, salesforce, aws, zendesk, etc</td></tr>
+  </table>
+
+  <script define:vars={{ ZT_LAB }}>
+    const out = document.getElementById('out');
+    document.getElementById('go').addEventListener('click', async () => {
+      out.innerHTML = '<span class="dim">fetching…</span>';
+      try {
+        const d = await (await fetch(ZT_LAB + '/saml-metadata', { cache: 'no-store' })).json();
+        const esc = (s) => String(s ?? '').replace(/</g, '&lt;');
+        out.innerHTML = `
+          <div class="line ${d.status === 200 ? 'ok' : 'err'}">metadata http ${d.status}</div>
+          <div class="line">entity id: ${esc(d.entity_id)}</div>
+          <div class="line">sso url (http-post): ${esc(d.sso_post_url)}</div>
+          <div class="line">nameid format: ${esc((d.name_id_formats || []).join(', '))}</div>
+          <div class="line">signing cert: ${esc(d.signing_cert)}</div>
+          <div class="line dim">full xml: <a href="${esc(d.metadata_url)}" target="_blank" rel="noopener">metadata url</a></div>`;
+      } catch (e) {
+        out.innerHTML = `<div class="line err">failed: ${e.message}</div>`;
+      }
+    });
+  </script>
+  <style>.ascii { background:#0d0d0d; padding:1rem; overflow-x:auto; color:#888; font-size:.85rem; line-height:1.2; }</style>
+</Layout>

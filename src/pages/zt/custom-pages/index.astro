@@ -1,0 +1,36 @@
+---
+import Layout from '../../../layouts/Layout.astro';
+import { ZT_LAB } from '../../../data/zt';
+---
+<Layout title="custom-pages · rhocfsandbox" active="zt">
+  <h1><span class="prompt">demo: access custom pages</span></h1>
+  <p class="dim">
+    when access says no, the default screen is generic. custom pages replace
+    it with your own html: your branding, your help-desk link, your wording.
+    every access demo under <a href="/zt/">/zt</a> uses the same branded
+    "forbidden" page, so this is the one you can actually trigger yourself.
+  </p>
+
+  <h2># try it (you can do this one)</h2>
+  <ol style="padding-left:1.5rem;color:var(--fg-dim)">
+    <li>click the button below</li>
+    <li>choose <strong>one-time pin</strong> and enter any email you can read</li>
+    <li>paste the code from the email</li>
+    <li>you authenticated, but you're not on the allow list: you land on the branded access-denied page</li>
+  </ol>
+  <a class="demo" href="/zt/custom-pages/enter/">sign in and get denied</a>
+  <p class="dim">nothing is stored beyond the standard access authentication log entry for that sign-in.</p>
+
+  <h2># the app launcher</h2>
+  <p class="dim">the same org also has an app launcher: one page listing every access app a signed-in user is allowed to open.</p>
+  <a class="demo" href={`${ZT_LAB}/app-launcher`}>open the app launcher</a>
+
+  <h2># what's the config</h2>
+  <table class="kv">
+    <tr><td>custom page</td><td><code>SITE_zt_forbidden</code> · type: forbidden · terminal-themed html</td></tr>
+    <tr><td>attached to</td><td>every <code>SITE_zt_*</code> access application</td></tr>
+    <tr><td>access application</td><td><code>SITE_zt_custom_pages</code> · <code>/zt/custom-pages/enter</code> · identity providers: one-time pin, okta</td></tr>
+    <tr><td>policy</td><td><code>SITE_zt_owner_allow</code> · allow · site owner identities only</td></tr>
+    <tr><td>dashboard</td><td>zero trust → reusable components → custom pages</td></tr>
+  </table>
+</Layout>

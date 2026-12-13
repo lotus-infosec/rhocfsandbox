@@ -1,0 +1,59 @@
+---
+import Layout from '../../../layouts/Layout.astro';
+---
+<Layout title="country-rules · rhocfsandbox" active="zt">
+  <h1><span class="prompt">demo: access country rules</span></h1>
+  <p class="dim">
+    access policies are composed from include, require, and exclude rules, and
+    an app can stack several policies. this app has two: a block policy for a
+    short list of embargoed countries, then an allow policy that includes the
+    site owner and requires the connection to come from the united states.
+    identity alone isn't enough; where you're connecting from counts too.
+  </p>
+
+  <h2># where you're connecting from</h2>
+  <table class="kv" id="geo"><tr><td>loading…</td><td class="dim">asking /api/whoami</td></tr></table>
+
+  <h2># try it</h2>
+  <a class="demo" href="/zt/country-rules/enter/">enter the gated page</a>
+  <p class="dim">only the site owner is on the allow list. hop on a vpn to another country and the owner gets denied too, even after a good sign-in.</p>
+
+  <h2># how the policies stack</h2>
+  <pre class="ascii">{`
+  precedence 1  SITE_zt_block_embargoed_countries   action: block
+                include  country in { CU, IR, KP, SY }
+
+  precedence 2  SITE_zt_owner_us_only               action: allow
+                include  owner email OR owner email domain
+                require  country is US
+
+  no match      denied (branded custom page)
+  `}</pre>
+
+  <h2># what's the config</h2>
+  <table class="kv">
+    <tr><td>access application</td><td><code>SITE_zt_country_rules</code> · <code>/zt/country-rules/enter</code></td></tr>
+    <tr><td>include vs require</td><td>include = any one rule matches (or). require = every rule must match (and)</td></tr>
+    <tr><td>country source</td><td>the connecting ip as seen by cloudflare's edge, also stamped in the jwt <code>country</code> claim</td></tr>
+  </table>
+
+  <script>
+    (async () => {
+      const t = document.getElementById('geo');
+      try {
+        const d = await (await fetch('/api/whoami', { cache: 'no-store' })).json();
+        const c = d.country || '??';
+        const blocked = ['CU', 'IR', 'KP', 'SY'].includes(c);
+        const verdict = blocked
+          ? 'block policy matches first. denied before identity matters.'
+          : c === 'US'
+            ? 'country requirement passes. now it comes down to identity (owner only).'
+            : 'not blocked, but the allow policy requires US. even the owner would be denied from here.';
+        t.innerHTML = `<tr><td>your country (edge)</td><td>${c}</td></tr><tr><td>colo</td><td>${d.colo || ''}</td></tr><tr><td>predicted outcome</td><td>${verdict}</td></tr>`;
+      } catch (e) {
+        t.innerHTML = `<tr><td class="red">error</td><td>${e.message}</td></tr>`;
+      }
+    })();
+  </script>
+  <style>.ascii { background:#0d0d0d; padding:1rem; overflow-x:auto; color:#888; font-size:.85rem; line-height:1.2; }</style>
+</Layout>
