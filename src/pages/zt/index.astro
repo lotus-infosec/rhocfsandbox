@@ -29,8 +29,9 @@ const counts = {
     the cloudflare access login, but only the site owner's identities are on the
     allow list. the gate itself is the demo: you'll see the
     <a href="/zt/login-page/">custom login page</a> and which identity providers
-    are offered, and if you sign in with your own email you get the branded
-    access-denied page from <a href="/zt/custom-pages/">/zt/custom-pages</a>.
+    are offered. one-time pin codes only go to allowed emails, so a visitor's
+    own email never gets one. the branded denied page is on
+    <a href="/zt/custom-pages/">/zt/custom-pages</a>.
   </div>
 
   {groups.map((g) => (
