@@ -1,6 +1,6 @@
 // Shared types for the /zt (zero trust / cloudflare one) section.
 
-export type ZtStatus = 'live' | 'explainer' | 'planned';
+export type ZtStatus = 'live' | 'planned';
 
 export interface ZtSection {
   /** rendered as "# heading" */
@@ -25,6 +25,8 @@ export interface ZtExplainer {
   intro: string;           // 2-4 sentence .dim intro paragraph
   sections: ZtSection[];   // 3-6 sections
   liveNeeds: string[];     // what this site would need for a live demo
+  /** optional hands-on link rendered as a button under "# try it" */
+  cta?: { href: string; label: string; note?: string };
   related?: { href: string; label: string }[];
   refs: { title: string; url: string }[]; // developers.cloudflare.com links
 }

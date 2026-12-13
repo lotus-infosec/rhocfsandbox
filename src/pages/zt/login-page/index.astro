@@ -1,0 +1,84 @@
+---
+import Layout from '../../../layouts/Layout.astro';
+---
+<Layout title="login-page · rhocfsandbox" active="zt">
+  <h1><span class="prompt">demo: access custom login page</span></h1>
+  <p class="dim">
+    the access login page is the first thing anyone sees in front of a
+    protected app: the screen where they pick an identity provider or ask for a
+    one-time pin. out of the box it's a plain cloudflare screen. this org
+    rebrands it to match the site: dark background, site text color, site logo,
+    and a terminal-style header. every access gate on rhocfsandbox.com uses it.
+  </p>
+
+  <h2># trigger it</h2>
+  <ol style="padding-left:1.5rem;color:var(--fg-dim)">
+    <li>click the button below</li>
+    <li>you land on the access login page before anything else loads</li>
+    <li>look for the dark theme, the <code>$ ssh rhocfsandbox --zero-trust</code> header, and the footer</li>
+    <li>no need to sign in. the login page is the demo. only the site owner gets past it.</li>
+  </ol>
+  <a class="demo" href="/zt/identity-providers/enter/">open an access login page</a>
+  <p class="dim">that gate offers every login method in the org, so you see the full picker. any other gate under <a href="/zt/">/zt</a> shows the same branding.</p>
+
+  <h2># what's the config</h2>
+  <table class="kv">
+    <tr><td>scope</td><td>org-wide: every access application in the zero trust org</td></tr>
+    <tr><td>background color</td><td><code>#0b0d10</code> (site background)</td></tr>
+    <tr><td>text color</td><td><code>#d7dbe0</code> (site foreground)</td></tr>
+    <tr><td>logo</td><td><code>https://rhocfsandbox.com/favicon.svg</code></td></tr>
+    <tr><td>header text</td><td><code>$ ssh rhocfsandbox --zero-trust</code></td></tr>
+    <tr><td>footer text</td><td><code>rhocfsandbox.com // access login page, customized via the Access organization login_design setting</code></td></tr>
+    <tr><td>dashboard</td><td>zero trust → reusable components → custom pages → access login page → manage</td></tr>
+  </table>
+
+  <h2># try from your terminal</h2>
+  <pre><code>{`# the same settings live on the access organization as login_design
+curl -s "https://api.cloudflare.com/client/v4/accounts/$ACCOUNT_ID/access/organizations" \\
+  -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" | jq '.result.login_design'
+
+{
+  "background_color": "#0b0d10",
+  "text_color": "#d7dbe0",
+  "logo_path": "https://rhocfsandbox.com/favicon.svg",
+  "header_text": "$ ssh rhocfsandbox --zero-trust",
+  "footer_text": "rhocfsandbox.com // access login page, customized via ..."
+}`}</code></pre>
+
+  <h2># how it works</h2>
+  <pre class="ascii">{`
+  visitor ──▶ rhocfsandbox.com/zt/<demo>/enter
+                    │ no access cookie
+                    ▼
+  ┌───────────────────────────────────────────┐
+  │ access login page   (org login_design)    │
+  │  logo · header · bg color · text color    │
+  │  [ okta ]  [ one-time pin ]  [ oidc ]     │  ← allowed_idps per app
+  │  footer                                   │
+  └──────────────────┬────────────────────────┘
+                     ▼
+        idp sign-in ──▶ access policy ──▶ allowed: app
+                                    └──▶ denied: custom denied page
+  `}</pre>
+
+  <h2># two ways to customize it</h2>
+  <table class="kv">
+    <tr><td>login design (used here)</td><td>org-wide name, logo, header, footer, background and text color. no code.</td></tr>
+    <tr><td>login custom page template</td><td>full html + liquid per app, with a required <code>&lt;cf-access-authbox&gt;</code> element where access drops in the sign-in controls. pay-as-you-go or enterprise. same system as the denied pages on <a href="/zt/custom-pages/">/zt/custom-pages</a>.</td></tr>
+  </table>
+
+  <h2># why this matters</h2>
+  <ul class="plain">
+    <li>users trust a sign-in screen that looks like their company. a generic page trains people to type credentials into anything.</li>
+    <li>with several identity providers on one org, clear branding and header text tell people which button to press.</li>
+    <li>it's one org setting. no app changes, no origin changes.</li>
+  </ul>
+
+  <h2># docs</h2>
+  <ul class="plain">
+    <li><a href="https://developers.cloudflare.com/cloudflare-one/reusable-components/custom-pages/access-login-page/" rel="noopener">access login page</a></li>
+    <li><a href="https://developers.cloudflare.com/cloudflare-one/reusable-components/custom-pages/access-custom-pages/" rel="noopener">access custom pages (html + liquid templates)</a></li>
+  </ul>
+
+  <style>.ascii { background:#0d0d0d; padding:1rem; overflow-x:auto; color:#888; font-size:.85rem; line-height:1.2; }</style>
+</Layout>
