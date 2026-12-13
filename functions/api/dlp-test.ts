@@ -1,4 +1,4 @@
-// GET /api/dlp-test?type=<ssn|cc|apikey|email|phone>
+// GET /api/dlp-test?type=<ssn|cc|apikey|email|phone|rho-secret|codename|wordlist>
 //
 // Returns SYNTHETIC pii-shaped strings so DLP detectors have something to
 // catch on egress or inline inspection. Every value here is fabricated:
@@ -29,6 +29,21 @@ const PAYLOADS: Record<string, { label: string; value: string; note: string }> =
     label: 'email (synthetic)',
     value: 'contact: not-a-real-person@rhocfsandbox.com',
     note: 'a mailbox on this sandbox domain, not routed anywhere.',
+  },
+  'rho-secret': {
+    label: 'custom regex: rho secret token (synthetic)',
+    value: 'deploy key: rho-secret-20261213',
+    note: 'matches the custom dlp entry rho-secret-[0-9]{8} in SITE_dlp_custom_rho_secrets.',
+  },
+  codename: {
+    label: 'custom regex: project codename (synthetic)',
+    value: 'roadmap item RHO-PROJ-ORION-0042 ships next quarter',
+    note: 'matches RHO-PROJ-(ORION|VEGA)-[0-9]{4} in SITE_dlp_custom_rho_secrets.',
+  },
+  wordlist: {
+    label: 'custom word list (synthetic)',
+    value: 'status update for project bluefalcon and copperkite',
+    note: 'matches the SITE_dlp_wordlist_codenames word list attached to SITE_dlp_custom_rho_secrets.',
   },
   phone: {
     label: 'phone (synthetic)',

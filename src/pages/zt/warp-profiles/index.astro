@@ -1,0 +1,66 @@
+---
+import Layout from '../../../layouts/Layout.astro';
+---
+<Layout title="warp-profiles · rhocfsandbox" active="zt">
+  <h1><span class="prompt">demo: device profiles + split tunnels</span></h1>
+  <p class="dim">
+    one client, many configurations. a device profile decides how the
+    cloudflare one client behaves for whoever matches it: which mode, whether
+    users can turn it off, what goes through cloudflare and what stays local,
+    and which internal domains resolve with local dns. profiles match on
+    identity, os, or network, top to bottom like firewall rules.
+  </p>
+  <div class="callout info">
+    <strong>what you can see here.</strong> the profile below is real and live
+    in the zero trust org, but it matches a placeholder identity so it never
+    changes a real device. the config is the demo; on an enrolled device you'd
+    check the result with <code>warp-cli settings</code>.
+  </div>
+
+  <h2># try from your terminal (enrolled device)</h2>
+  <pre><code>{`# which profile am i on, and what's excluded?
+warp-cli settings | grep -iE "profile|exclude|fallback"
+
+# is 192.0.2.10 going through the tunnel or the local interface?
+route get 192.0.2.10        # macos
+ip route get 192.0.2.10     # linux`}</code></pre>
+
+  <h2># what's the config</h2>
+  <table class="kv">
+    <tr><td>profile</td><td><code>SITE_zt_profile_demo</code> · precedence 900</td></tr>
+    <tr><td>match</td><td><code>{`identity.email == "zt-profile-demo@rhocfsandbox.com"`}</code> (placeholder)</td></tr>
+    <tr><td>mode</td><td>traffic and dns (warp) · masque tunnel protocol</td></tr>
+    <tr><td>lockdown</td><td>switch locked · no mode switching · can't leave the org</td></tr>
+    <tr><td>split tunnel (exclude)</td><td>account defaults (rfc1918, link-local, etc.) + <code>192.0.2.0/24</code> + <code>zt-local.rhocfsandbox.com</code></td></tr>
+    <tr><td>local domain fallback</td><td>defaults + <code>corp.rhocfsandbox.internal</code> → <code>10.0.0.53</code></td></tr>
+    <tr><td>dashboard</td><td>team &amp; resources → devices → device profiles</td></tr>
+  </table>
+
+  <h2># how it works</h2>
+  <pre class="ascii">{`
+  device signs in ──▶ profiles evaluated top to bottom
+                        │ precedence 900: identity == placeholder?  no
+                        │ ...
+                        └─ default profile
+                              │
+              ┌───────────────┼──────────────────────┐
+              ▼               ▼                      ▼
+        split tunnel     local domain fallback   client settings
+     (exclude / include)  (domain → local dns)  (mode, lock, leave)
+  `}</pre>
+
+  <h2># why this matters</h2>
+  <ul class="plain">
+    <li>contractors, engineers, and kiosks need different rules from the same client.</li>
+    <li>split tunnels keep video calls, printers, and local networks off the tunnel when that's the right call.</li>
+    <li>local domain fallback stops internal names from breaking when the client takes over dns.</li>
+  </ul>
+
+  <h2># docs</h2>
+  <ul class="plain">
+    <li><a href="https://developers.cloudflare.com/cloudflare-one/team-and-resources/devices/cloudflare-one-client/configure/device-profiles/" rel="noopener">device profiles</a></li>
+    <li><a href="https://developers.cloudflare.com/cloudflare-one/team-and-resources/devices/cloudflare-one-client/configure/route-traffic/split-tunnels/" rel="noopener">split tunnels</a></li>
+    <li><a href="https://developers.cloudflare.com/cloudflare-one/team-and-resources/devices/cloudflare-one-client/configure/route-traffic/local-domains/" rel="noopener">local domain fallback</a></li>
+  </ul>
+  <style>.ascii { background:#0d0d0d; padding:1rem; overflow-x:auto; color:#888; font-size:.85rem; line-height:1.2; }</style>
+</Layout>

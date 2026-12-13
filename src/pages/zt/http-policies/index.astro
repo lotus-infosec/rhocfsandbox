@@ -1,0 +1,72 @@
+---
+import Layout from '../../../layouts/Layout.astro';
+import ZtDeviceNote from '../../../components/ZtDeviceNote.astro';
+---
+<Layout title="http-policies · rhocfsandbox" active="zt">
+  <h1><span class="prompt">demo: gateway http policies</span></h1>
+  <p class="dim">
+    dns sees a hostname. http policies see the whole request: full url, path,
+    method, file type, application, and the user behind it. that needs tls
+    decryption, which is also why you need "do not inspect" rules for apps that
+    pin certificates. three staged rules show the three basics: block a path,
+    skip inspection for a host, block a file type.
+  </p>
+  <ZtDeviceNote />
+
+  <h2># the targets (open them from any browser)</h2>
+  <div class="btn-row">
+    <a class="demo" href="/api/gateway-test?category=malware">/api/gateway-test?category=malware</a>
+    <a class="demo" href="/zt/files/sample.zip">/zt/files/sample.zip</a>
+    <a class="demo" href="https://zt-worker.rhocfsandbox.com/">zt-worker.rhocfsandbox.com</a>
+  </div>
+  <p class="dim">from a normal browser these just load (the last one stops at an access login). from an enrolled device with the rules on, the first two are blocked and the third is passed through without decryption.</p>
+
+  <h2># trigger it (enrolled device)</h2>
+  <pre><code>{`# path block: the request never reaches this site
+curl -s -o /dev/null -w "%{http_code}\\n" "https://rhocfsandbox.com/api/gateway-test?category=malware"
+# 403 from gateway (or the block page in a browser)
+
+# file type block: gateway sniffs the zip, not just the extension
+curl -s -o /dev/null -w "%{http_code}\\n" https://rhocfsandbox.com/zt/files/sample.zip
+
+# do not inspect: the certificate is the origin's, not the gateway ca
+openssl s_client -connect zt-worker.rhocfsandbox.com:443 -servername zt-worker.rhocfsandbox.com </dev/null 2>/dev/null | grep issuer`}</code></pre>
+
+  <h2># what's the rule</h2>
+  <table class="kv">
+    <tr><td><code>SITE_gw_http_block_path</code></td><td>block · <code>{`http.request.host == "rhocfsandbox.com" and http.request.uri.path == "/api/gateway-test" and http.request.uri.query matches "category=malware"`}</code></td></tr>
+    <tr><td><code>SITE_gw_http_block_zip</code></td><td>block · <code>{`any(http.download.file.types[*] in {"zip"}) and http.request.host == "rhocfsandbox.com"`}</code></td></tr>
+    <tr><td><code>SITE_gw_http_dni_example</code></td><td>do not inspect · <code>{`any(http.conn.domains[*] == "zt-worker.rhocfsandbox.com")`}</code></td></tr>
+    <tr><td>status</td><td><span class="yellow">all disabled by default</span></td></tr>
+    <tr><td>prerequisites</td><td>tls decryption on, gateway root certificate trusted on the device</td></tr>
+    <tr><td>dashboard</td><td>traffic policies → firewall policies → http</td></tr>
+  </table>
+
+  <h2># how it works</h2>
+  <pre class="ascii">{`
+  device ──tls──▶ gateway proxy
+                    │
+                    ├─ do not inspect match? ──▶ tunnel bytes through, no decryption
+                    │
+                    ▼ decrypt with gateway ca
+             full request visible:
+             host · path · query · method · file type · app · user
+                    │
+                    ├─ block match ──▶ block page / 403
+                    └─ allow       ──▶ re-encrypt to origin
+  `}</pre>
+
+  <h2># why this matters</h2>
+  <ul class="plain">
+    <li>dns can only say yes or no to a whole domain. http policies can allow a site and block one path or upload on it.</li>
+    <li>file type detection uses the file's bytes, so renaming setup.exe to notes.txt doesn't get past it.</li>
+    <li>do not inspect keeps cert-pinned and sensitive apps (banking, health, mobile apps) working while everything else is inspected.</li>
+  </ul>
+
+  <h2># docs</h2>
+  <ul class="plain">
+    <li><a href="https://developers.cloudflare.com/cloudflare-one/traffic-controls/http-policies/" rel="noopener">http policies</a></li>
+    <li><a href="https://developers.cloudflare.com/cloudflare-one/traffic-controls/http-policies/tls-decryption/" rel="noopener">tls decryption</a></li>
+  </ul>
+  <style>.ascii { background:#0d0d0d; padding:1rem; overflow-x:auto; color:#888; font-size:.85rem; line-height:1.2; }</style>
+</Layout>

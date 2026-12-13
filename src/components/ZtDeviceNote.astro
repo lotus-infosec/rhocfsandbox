@@ -1,0 +1,12 @@
+---
+// Callout for /zt demos that only fire for traffic from an enrolled device.
+interface Props { staged?: boolean }
+const { staged = true } = Astro.props;
+---
+<div class="callout info">
+  <strong>needs an enrolled device.</strong> gateway http and network policies
+  only see traffic that goes through gateway: a device running the cloudflare
+  one client, a pac file, or a proxy endpoint. from a normal browser you'll see
+  the page and the config, not the block.
+  {staged && <> the rule below is staged and switched off by default. the site owner turns it on at demo time.</>}
+</div>
