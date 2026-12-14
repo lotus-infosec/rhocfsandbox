@@ -42,3 +42,8 @@ index_name = "site-vectorize-index"
 
 # NOTE: pages does not support [[workflows]] bindings in wrangler.toml.
 # The workflow demo calls the site-workflow worker via https instead.
+
+[[d1_databases]]
+binding = "DB_DEMOS"
+database_name = "SITE_demos_db"
+database_id = "4945a6d3-1a81-49ed-8a06-ec2233817254"
