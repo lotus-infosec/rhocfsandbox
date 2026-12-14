@@ -28,12 +28,12 @@ import Layout from '../../../layouts/Layout.astro';
   include = [
     &#123;
       email = &#123;
-        email = "rhomanie@cloudflare.com"
+        email = "&lt;owner-email&gt;"
       &#125;
     &#125;,
     &#123;
       email_domain = &#123;
-        domain = "rhocfsandbox.com"
+        domain = "&lt;owner-domain&gt;"
       &#125;
     &#125;
   ]
@@ -90,7 +90,7 @@ resource "cloudflare_zero_trust_gateway_policy" "site_gw_dns_security_threats" &
   traffic = "any(dns.security_category[*] in &#123;68 80 83 117 131 151 153 176 188&#125;) and dns.location in &#123;\"<location-id>\"&#125;"
 &#125;
 </code></pre>
-  <p class="dim">ids replaced with placeholders. the account id is a variable; credentials come from <code>CLOUDFLARE_API_TOKEN</code>.</p>
+  <p class="dim">ids, emails, and domains replaced with placeholders. the account id is a variable; credentials come from <code>CLOUDFLARE_API_TOKEN</code>.</p>
 
   <h2># try from your terminal</h2>
   <pre><code>export CLOUDFLARE_API_TOKEN=&lt;token with zero trust edit&gt;
