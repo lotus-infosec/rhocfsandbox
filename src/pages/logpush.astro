@@ -32,14 +32,15 @@ const FEED = 'https://site-http-logs.rhomanie-demo-account.workers.dev';
     <tr><td>path</td><td>one of six demo paths below. requests to any other path are filtered out by logpush and dropped again by the worker</td></tr>
     <tr><td>method / status / cache / action</td><td>fixed enums (cache values are logpush's documented list), else "other"</td></tr>
     <tr><td>colo</td><td>a 3-letter cloudflare data center code, else "---"</td></tr>
+    <tr><td>source</td><td>visitor requests only ("eyeball"). cloudflare's internal hop to the pages origin is filtered out, so each request shows once</td></tr>
   </table>
 
   <h2># what's the config</h2>
   <table class="kv">
     <tr><td>dashboard</td><td>analytics &amp; logs → logpush</td></tr>
     <tr><td>job</td><td><code>site-http-demo-paths</code> · dataset <code>http_requests</code> · destination http (worker <code>site-http-logs</code>)</td></tr>
-    <tr><td>filter</td><td><code>{`ClientRequestHost == "rhocfsandbox.com" AND ClientRequestPath in [/api/logpush-ping, /waf-block-me, /api/cache-hit, /api/ratelimit-me, /redirect-old, /api/transform-echo]`}</code></td></tr>
-    <tr><td>fields</td><td>EdgeStartTimestamp, ClientRequestHost, ClientRequestMethod, ClientRequestPath, EdgeResponseStatus, CacheCacheStatus, EdgeColoCode, SecurityAction</td></tr>
+    <tr><td>filter</td><td><code>{`ClientRequestSource == "eyeball" AND ClientRequestHost == "rhocfsandbox.com" AND ClientRequestPath in [/api/logpush-ping, /waf-block-me, /api/cache-hit, /api/ratelimit-me, /redirect-old, /api/transform-echo]`}</code></td></tr>
+    <tr><td>fields</td><td>EdgeStartTimestamp, ClientRequestHost, ClientRequestMethod, ClientRequestPath, EdgeResponseStatus, CacheCacheStatus, EdgeColoCode, SecurityAction, ClientRequestSource</td></tr>
     <tr><td>auth</td><td>shared secret header added via <code>?header_x-logpush-secret=…</code> in the destination</td></tr>
     <tr><td>storage</td><td>d1 <code>SITE_demos_db</code>, table <code>http_events</code>, last 500 rows</td></tr>
   </table>
