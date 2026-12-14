@@ -19,6 +19,21 @@ curl -s -o /dev/null -w "%{http_code}\\n" https://zt-mtls.rhocfsandbox.com/
 # with a certificate signed by the demo ca (cn=rho-owner). only the site owner has one.
 curl -s --cert client.pem --key client.key https://zt-mtls.rhocfsandbox.com/
 # 200 + json showing the certificate subject and issuer the edge saw`}</code></pre>
+
+  <h2># verified response (with the owner's certificate)</h2>
+  <pre><code>{`{
+  "demo": "access mutual tls",
+  "reached_origin": true,
+  "access_jwt_present": true,
+  "client_cert": {
+    "presented": true,
+    "verified_by_edge": "SUCCESS",
+    "subject": "O=rhocfsandbox,CN=rho-owner",
+    "issuer": "O=rhocfsandbox,CN=SITE_zt_mtls_demo_CA",
+    "not_after": "Dec 14 15:26:05 2027 GMT"
+  },
+  "tls_version": "TLSv1.3"
+}`}</code></pre>
   <p class="dim">behind a tls-inspecting proxy (a corporate secure web gateway, for example) the client certificate never reaches cloudflare, so test from a network that doesn't decrypt tls.</p>
 
   <h2># what's the config</h2>
