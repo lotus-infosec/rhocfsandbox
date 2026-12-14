@@ -1,0 +1,60 @@
+---
+import Layout from '../../../layouts/Layout.astro';
+---
+<Layout title="posture-custom · rhocfsandbox" active="zt">
+  <h1><span class="prompt">demo: custom device posture provider</span></h1>
+  <p class="dim">
+    built-in checks and the big edr integrations don't cover everything. maybe
+    your cmdb knows which laptops are corporate, or your mdm has a compliance
+    flag nobody integrates with. a custom service-to-service provider lets
+    cloudflare poll your api with the list of enrolled devices and get back a
+    0 to 100 score for each. posture checks then pass or fail on that score.
+    here the api is a worker.
+  </p>
+
+  <h2># what's the config</h2>
+  <table class="kv">
+    <tr><td>service provider</td><td><code>SITE_zt_custom_posture</code> · type custom · polls every 10 minutes</td></tr>
+    <tr><td>api</td><td>worker <code>site-zt-posture</code> on <code>zt-posture.rhocfsandbox.com</code></td></tr>
+    <tr><td>api auth</td><td>access app <code>SITE_zt_posture_provider</code> · service auth only · service token <code>SITE_zt_posture_provider_token</code></td></tr>
+    <tr><td>scoring logic</td><td>80 by default · 10 if the device hostname contains "quarantine"</td></tr>
+    <tr><td>posture check</td><td><code>SITE_zt_posture_custom_score</code> · score ≥ 50</td></tr>
+    <tr><td>dashboard</td><td>integrations → service providers · reusable components → posture checks</td></tr>
+  </table>
+
+  <h2># try from your terminal</h2>
+  <pre><code>{`# the provider api only answers cloudflare's service token
+curl -s -o /dev/null -w "%{http_code}\\n" -X POST https://zt-posture.rhocfsandbox.com/
+# 403`}</code></pre>
+
+  <h2># the contract</h2>
+  <pre><code>{`# cloudflare → your api
+POST /
+{ "devices": [ { "device_id": "9ece5fab-…", "email": "…", "serial_number": "…",
+                 "mac_address": "…", "hostname": "…", "virtual_ipv4": "…" } ] }
+
+# your api → cloudflare
+{ "result": { "9ece5fab-…": { "s2s_id": "", "score": 80 } } }`}</code></pre>
+
+  <h2># how it works</h2>
+  <pre class="ascii">{`
+  cloudflare (every 10m) ──service token──▶ access ──▶ worker api
+        │                                                │ score each device
+        ◀──────────── { device_id: { score } } ──────────┘
+        │
+  posture check: score ≥ 50 ──▶ usable in access + gateway policies
+  `}</pre>
+
+  <h2># why this matters</h2>
+  <ul class="plain">
+    <li>any signal you can compute becomes a posture check: asset inventory, patch level, a ticket flag.</li>
+    <li>the api itself sits behind access, so only cloudflare can call it.</li>
+    <li>built-in checks are on <a href="/zt/posture-native/">/zt/posture-native</a>; edr providers on <a href="/zt/posture-edr/">/zt/posture-edr</a>.</li>
+  </ul>
+
+  <h2># docs</h2>
+  <ul class="plain">
+    <li><a href="https://developers.cloudflare.com/cloudflare-one/integrations/service-providers/custom/" rel="noopener">custom device posture integration</a></li>
+  </ul>
+  <style>.ascii { background:#0d0d0d; padding:1rem; overflow-x:auto; color:#888; font-size:.85rem; line-height:1.2; }</style>
+</Layout>

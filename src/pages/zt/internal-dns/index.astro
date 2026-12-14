@@ -1,0 +1,70 @@
+---
+import Layout from '../../../layouts/Layout.astro';
+import { ZT_LAB } from '../../../data/zt';
+const names = ['wiki.corp.rhocfsandbox.internal', 'git.corp.rhocfsandbox.internal', 'docs.corp.rhocfsandbox.internal'];
+---
+<Layout title="internal-dns · rhocfsandbox" active="zt">
+  <h1><span class="prompt">demo: internal dns</span></h1>
+  <p class="dim">
+    internal names like <code>wiki.corp</code> usually live on a dns server
+    inside the office or vpc, which means remote users need a vpn just to look
+    them up. cloudflare internal dns hosts those zones on cloudflare's
+    authoritative dns, but only answers through gateway. a resolver policy
+    picks which view of internal zones a query sees. public resolvers get
+    nothing.
+  </p>
+
+  <h2># resolve it</h2>
+  <div class="btn-row" id="presets">{names.map((n) => <button class="demo" data-n={n}>{n}</button>)}</div>
+  <div class="log-out" id="out"><span class="dim">pick a name…</span></div>
+  <p class="dim">gateway answers with private 10.x addresses from the internal zone. 1.1.1.1 says nxdomain because the zone doesn't exist on the public internet.</p>
+
+  <h2># what's the config</h2>
+  <table class="kv">
+    <tr><td>internal zone</td><td><code>corp.rhocfsandbox.internal</code> · type internal (no public nameservers)</td></tr>
+    <tr><td>records</td><td><code>wiki</code> A 10.10.0.21 · <code>git</code> A 10.10.0.22 · <code>docs</code> CNAME wiki</td></tr>
+    <tr><td>dns view</td><td><code>SITE_zt_internal_view</code> → corp.rhocfsandbox.internal</td></tr>
+    <tr><td>resolver policy</td><td><code>SITE_gw_resolver_internal_dns</code> · action: resolve internally · view <code>SITE_zt_internal_view</code> · fallback: none</td></tr>
+    <tr><td>expression</td><td><code>{`any(dns.domains[*] == "corp.rhocfsandbox.internal") and dns.location in {"<SITE_zt_doh_demo>"}`}</code></td></tr>
+    <tr><td>status</td><td><span class="green">enabled</span> (scoped to the demo dns location)</td></tr>
+    <tr><td>dashboard</td><td>dns → internal dns (zones, views) · traffic policies → resolver policies</td></tr>
+  </table>
+
+  <h2># how it works</h2>
+  <pre class="ascii">{`
+  client ──▶ gateway resolver
+               │ resolver policy: *.corp.rhocfsandbox.internal?
+               ├─ yes ──▶ internal dns view ──▶ internal zone ──▶ 10.10.0.21
+               └─ no  ──▶ public recursion (dns policies still apply)
+
+  1.1.1.1 ──▶ public dns ──▶ no such zone ──▶ NXDOMAIN
+  `}</pre>
+
+  <h2># why this matters</h2>
+  <ul class="plain">
+    <li>no dns servers to run or replicate for remote users. the internal zone is managed like any cloudflare zone, including api and terraform.</li>
+    <li>views let the same name resolve differently per region, business unit, or environment.</li>
+    <li>pair with cloudflare tunnel or cloudflare wan so the private ips the names point to are actually reachable.</li>
+  </ul>
+
+  <h2># docs</h2>
+  <ul class="plain">
+    <li><a href="https://developers.cloudflare.com/dns/internal-dns/" rel="noopener">internal dns</a></li>
+    <li><a href="https://developers.cloudflare.com/dns/internal-dns/dns-views/" rel="noopener">dns views</a></li>
+    <li><a href="https://developers.cloudflare.com/cloudflare-one/traffic-controls/resolver-policies/" rel="noopener">resolver policies</a></li>
+  </ul>
+  <script define:vars={{ ZT_LAB }}>
+    const out = document.getElementById('out');
+    const fmt = (r) => r.error ? 'error: ' + r.error : r.rcode + ' ' + (r.answers.map((a) => a.a || ('cname ' + a.cname)).join(', ') || '(no answers)');
+    const line = (cls, t) => { const d = document.createElement('div'); d.className = 'line ' + cls; d.textContent = t; return d; };
+    document.querySelectorAll('#presets button').forEach((b) => b.addEventListener('click', async () => {
+      out.innerHTML = '<span class="dim">resolving…</span>';
+      try {
+        const d = await (await fetch(ZT_LAB + '/doh?name=' + encodeURIComponent(b.dataset.n), { cache: 'no-store' })).json();
+        out.innerHTML = '';
+        out.append(line('', 'name: ' + d.name), line('ok', 'gateway (internal view): ' + fmt(d.gateway_doh)), line('err', '1.1.1.1: ' + fmt(d.public_1_1_1_1)));
+      } catch (e) { out.innerHTML = ''; out.append(line('err', 'failed: ' + e.message)); }
+    }));
+  </script>
+  <style>.ascii { background:#0d0d0d; padding:1rem; overflow-x:auto; color:#888; font-size:.85rem; line-height:1.2; } #presets .demo { font-size:.8rem; padding:.3rem .6rem; }</style>
+</Layout>

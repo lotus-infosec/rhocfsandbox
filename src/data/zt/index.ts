@@ -7,6 +7,8 @@ export const explainers: ZtExplainer[] = [...networkExplainers, ...identityExpla
 
 // Server-side helper worker for /zt demos (holds values kept out of this repo).
 export const ZT_LAB = 'https://site-zt-lab.rhomanie-demo-account.workers.dev';
+export const ZT_EXTEVAL = 'https://site-zt-exteval.rhomanie-demo-account.workers.dev';
+export const ZT_LOGS = 'https://site-zt-logs.rhomanie-demo-account.workers.dev';
 
 export interface ZtItem {
   href: string;
@@ -71,21 +73,21 @@ const live: ZtItem[] = [
   { href: '/zt/dlp-edm-fingerprint/', title: 'dlp: exact data match + fingerprints', area: 'data protection', status: 'live', needs: ANY_BROWSER, blurb: 'edm, document fingerprinting, and ocr: how each detector works and how to set it up.' },
   { href: '/zt/shadow-ai/', title: 'shadow it + shadow ai', area: 'ai security', status: 'live', needs: DEVICE, blurb: 'app review statuses as a policy selector: block every unapproved ai app.' },
   { href: '/zt/dlp-ai-prompt/', title: 'ai prompt protection', area: 'ai security', status: 'live', needs: DEVICE, blurb: 'ai prompt dlp profiles: allow approved ai tools, block prompts with pii.' },
+  { href: '/zt/internal-dns/', title: 'gateway: internal dns', area: 'gateway dns', status: 'live', needs: ANY_BROWSER, blurb: 'an internal zone that only resolves through gateway. resolve it here and compare with 1.1.1.1.' },
+  { href: '/zt/pac-proxy/', title: 'pac file + proxy endpoint', area: 'agentless', status: 'live', needs: 'a browser you can point at a pac file · proxy sign-in restricted to the site owner', blurb: 'identity-aware gateway filtering with no client: a pac file and an authorization proxy endpoint.' },
+  { href: '/zt/external-eval/', title: 'access: external evaluation', area: 'access', status: 'live', needs: ANY_BROWSER + ' (live rule) · ' + OWNER_GATE, blurb: 'access asks a worker for the decision. watch the rule flip every minute.' },
+  { href: '/zt/mtls/', title: 'access: mutual tls', area: 'access', status: 'live', needs: 'a terminal (curl)', blurb: 'client certificate from a private ca required at the edge, checked by an access policy.' },
+  { href: '/zt/saas-oidc/', title: 'access for saas: oidc', area: 'access for saas', status: 'live', needs: OWNER_GATE, blurb: 'a worker as an oidc relying party, access as the identity provider.' },
+  { href: '/zt/mcp-access/', title: 'access for ai: mcp servers', area: 'access for ai', status: 'live', needs: 'a terminal or an mcp client · sign-in restricted to the site owner', blurb: 'a remote mcp server behind access with managed oauth.' },
+  { href: '/zt/risk-score/', title: 'user risk scoring', area: 'identity', status: 'live', needs: OWNER_GATE, blurb: 'risk behaviors raise a user score; the access policy excludes medium and high risk.' },
+  { href: '/zt/posture-custom/', title: 'device posture: custom provider', area: 'devices + client', status: 'live', needs: ANY_BROWSER + ' (config) · ' + DEVICE + ' (to be scored)', blurb: 'a worker acting as a custom posture provider returning a 0 to 100 score per device.' },
+  { href: '/zt/logs/', title: 'zero trust logs', area: 'logs + policy-as-code', status: 'live', needs: ANY_BROWSER, blurb: 'logpush sends gateway dns logs to a worker and d1. see your own lookups appear.' },
+  { href: '/zt/terraform/', title: 'terraform for zero trust', area: 'logs + policy-as-code', status: 'live', needs: ANY_BROWSER, blurb: 'every zero trust object behind these demos as validated terraform.' },
   { href: '/api/gateway-test?category=malware', title: 'gateway: http policy target', area: 'gateway', status: 'live', needs: DEVICE, blurb: 'labeled json endpoint for gateway http policies to block, isolate, or redirect.' },
   { href: '/api/dlp-test?type=ssn', title: 'dlp: synthetic pii payloads', area: 'data protection', status: 'live', needs: DEVICE + ' + tls decryption', blurb: 'synthetic ssn / card / key strings for dlp detectors to catch on the way back to the device.' },
 ];
 
 const planned: ZtItem[] = [
-  { href: '', title: 'gateway: internal dns', area: 'gateway dns', status: 'planned', needs: DEVICE, blurb: 'an internal dns zone that only resolves through gateway.' },
-  { href: '', title: 'device posture: custom provider', area: 'devices + client', status: 'planned', needs: DEVICE, blurb: 'a worker acting as a custom posture provider returning a score.' },
-  { href: '', title: 'pac file + proxy endpoint', area: 'agentless', status: 'planned', needs: 'any browser you can point at a pac file', blurb: 'gateway filtering with no client, just a pac file.' },
-  { href: '', title: 'access: external evaluation', area: 'access', status: 'planned', needs: OWNER_GATE, blurb: 'access asks a worker for the allow / deny decision.' },
-  { href: '', title: 'access: mutual tls', area: 'access', status: 'planned', needs: 'a terminal (curl with a client cert)', blurb: 'client certificate required at the edge.' },
-  { href: '', title: 'access for saas: oidc', area: 'access for saas', status: 'planned', needs: OWNER_GATE, blurb: 'a worker as an oidc relying party, access as the idp.' },
-  { href: '', title: 'access for ai: mcp servers', area: 'access for ai', status: 'planned', needs: 'an mcp client', blurb: 'an access-protected remote mcp server behind a portal.' },
-  { href: '', title: 'user risk scoring', area: 'identity', status: 'planned', needs: DEVICE, blurb: 'risk behaviors raising a user score that access policies act on.' },
-  { href: '', title: 'zero trust logs', area: 'logs + policy-as-code', status: 'planned', needs: ANY_BROWSER, blurb: 'logpush into a worker and d1, recent events rendered here.' },
-  { href: '', title: 'terraform for zero trust', area: 'logs + policy-as-code', status: 'planned', needs: ANY_BROWSER, blurb: 'every zero trust object on this site as code.' },
   { href: '', title: 'tunnel inside containers', area: 'tunnel + private networks', status: 'planned', needs: ANY_BROWSER, blurb: 'cloudflared plus a private app running in cloudflare containers.' },
 ];
 

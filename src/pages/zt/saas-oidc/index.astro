@@ -1,0 +1,53 @@
+---
+import Layout from '../../../layouts/Layout.astro';
+import { ZT_LAB } from '../../../data/zt';
+---
+<Layout title="saas-oidc · rhocfsandbox" active="zt">
+  <h1><span class="prompt">demo: access for saas (oidc)</span></h1>
+  <p class="dim">
+    access can be the identity provider for apps you don't host: it speaks
+    saml and oidc. the app redirects to access, access runs your idp and
+    policies (and posture, country, mfa, whatever the policy says), then hands
+    the app tokens. here a worker plays the saas app: a standard oidc relying
+    party using the authorization code flow with pkce.
+  </p>
+
+  <h2># try it</h2>
+  <a class="demo" href={`${ZT_LAB}/oidc/login`}>sign in to the demo oidc app</a>
+  <p class="dim">you'll hit the access login. the site owner lands on a page showing the verified id token claims; anyone else gets the branded denied page.</p>
+
+  <h2># what's the config</h2>
+  <table class="kv">
+    <tr><td>access application</td><td><code>SITE_zt_saas_oidc</code> · type saas · auth: oidc</td></tr>
+    <tr><td>grant type</td><td>authorization code with pkce</td></tr>
+    <tr><td>scopes</td><td>openid, email, profile, groups</td></tr>
+    <tr><td>redirect uri</td><td><code>{`${ZT_LAB}/oidc/callback`}</code></td></tr>
+    <tr><td>policy</td><td><code>SITE_zt_owner_allow</code> · okta, one-time pin</td></tr>
+    <tr><td>relying party</td><td>worker <code>site-zt-lab</code>: discovery via <code>.well-known/openid-configuration</code>, token exchange, id token signature checked against the jwks</td></tr>
+    <tr><td>dashboard</td><td>access controls → applications → saas → oidc</td></tr>
+  </table>
+
+  <h2># how it works</h2>
+  <pre class="ascii">{`
+  browser ──▶ app /oidc/login ──302──▶ access /authorization (+ state, pkce challenge)
+                                           │ idp sign-in + access policy
+                                           ▼
+  browser ◀──302 code── access ──▶ app /oidc/callback
+                                           │ POST /token (code + verifier + secret)
+                                           ▼
+                                    id token (rs256) ──verify with jwks──▶ claims
+  `}</pre>
+
+  <h2># why this matters</h2>
+  <ul class="plain">
+    <li>one place for saas sign-in policy, even with several idps behind it.</li>
+    <li>apps get consistent claims (email, groups) no matter which idp the user picked.</li>
+    <li>saml works the same way: see <a href="/zt/saas-saml/">/zt/saas-saml</a>.</li>
+  </ul>
+
+  <h2># docs</h2>
+  <ul class="plain">
+    <li><a href="https://developers.cloudflare.com/cloudflare-one/access-controls/applications/http-apps/saas-apps/generic-oidc-saas/" rel="noopener">generic oidc application</a></li>
+  </ul>
+  <style>.ascii { background:#0d0d0d; padding:1rem; overflow-x:auto; color:#888; font-size:.85rem; line-height:1.2; }</style>
+</Layout>

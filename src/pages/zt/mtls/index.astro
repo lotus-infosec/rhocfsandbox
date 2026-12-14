@@ -1,0 +1,58 @@
+---
+import Layout from '../../../layouts/Layout.astro';
+---
+<Layout title="mtls · rhocfsandbox" active="zt">
+  <h1><span class="prompt">demo: access mutual tls</span></h1>
+  <p class="dim">
+    service tokens are a shared secret in two headers. mutual tls proves the
+    caller holds a private key for a certificate your own ca signed. the
+    cloudflare edge asks for the client certificate during the tls handshake,
+    and an access policy checks it before anything reaches the origin. good
+    fit for iot, partner apis, and machines that already have a pki.
+  </p>
+
+  <h2># try from your terminal</h2>
+  <pre><code>{`# no client certificate: refused at the edge
+curl -s -o /dev/null -w "%{http_code}\\n" https://zt-mtls.rhocfsandbox.com/
+# 403
+
+# with a certificate signed by the demo ca (cn=rho-owner). only the site owner has one.
+curl -s --cert client.pem --key client.key https://zt-mtls.rhocfsandbox.com/
+# 200 + json showing the certificate subject and issuer the edge saw`}</code></pre>
+  <p class="dim">behind a tls-inspecting proxy (a corporate secure web gateway, for example) the client certificate never reaches cloudflare, so test from a network that doesn't decrypt tls.</p>
+
+  <h2># what's the config</h2>
+  <table class="kv">
+    <tr><td>access mtls certificate</td><td><code>SITE_zt_mtls_demo_CA</code> · private root ca · associated hostname <code>zt-mtls.rhocfsandbox.com</code></td></tr>
+    <tr><td>access application</td><td><code>SITE_zt_mtls</code> · <code>zt-mtls.rhocfsandbox.com</code></td></tr>
+    <tr><td>policy</td><td><code>SITE_zt_mtls_owner_cert</code> · service auth (non-identity)</td></tr>
+    <tr><td>include</td><td>valid certificate (signed by an uploaded ca for this hostname)</td></tr>
+    <tr><td>require</td><td>common name <code>rho-owner</code></td></tr>
+    <tr><td>origin</td><td>worker <code>site-zt-echo</code> echoes <code>request.cf.tlsClientAuth</code></td></tr>
+    <tr><td>dashboard</td><td>access controls → service credentials → mutual tls</td></tr>
+  </table>
+
+  <h2># how it works</h2>
+  <pre class="ascii">{`
+  client ──tls hello──▶ edge (hostname associated with demo ca)
+     ◀── certificate request ──
+     ── client cert + proof of key ──▶ verify chain to demo ca
+                                         │
+                              access policy: valid cert AND cn = rho-owner
+                                 ├─ pass ──▶ origin (worker)
+                                 └─ fail ──▶ 403
+  `}</pre>
+
+  <h2># why this matters</h2>
+  <ul class="plain">
+    <li>no shared secrets in headers or env files. the key never leaves the device.</li>
+    <li>common name and certificate rules can be combined with identity rules for people too.</li>
+    <li>revocation: rotate the ca, or narrow the common name rule.</li>
+  </ul>
+
+  <h2># docs</h2>
+  <ul class="plain">
+    <li><a href="https://developers.cloudflare.com/cloudflare-one/access-controls/service-credentials/mutual-tls-authentication/" rel="noopener">mutual tls authentication</a></li>
+  </ul>
+  <style>.ascii { background:#0d0d0d; padding:1rem; overflow-x:auto; color:#888; font-size:.85rem; line-height:1.2; }</style>
+</Layout>
