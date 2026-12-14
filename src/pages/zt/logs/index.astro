@@ -17,12 +17,19 @@ import { ZT_LOGS } from '../../../data/zt';
   <h2># live feed</h2>
   <div class="btn-row"><button class="demo" id="refresh">refresh</button></div>
   <div style="overflow-x:auto"><table class="kv" id="feed"><tr><td class="dim">loading…</td></tr></table></div>
-  <p class="dim">fields: time, query, type, resolver decision, matched policy, categories, answers. no user, device, or source ip fields are pushed. only queries to the demo location are included.</p>
+  <p class="dim">fields: time, query, type, resolver decision, matched policy, answers. no user, device, or source ip fields are pushed.</p>
+
+  <h2># what can never show up here</h2>
+  <ul class="plain">
+    <li><strong>hostnames:</strong> only a fixed allowlist of demo names (the test-category domains, example.net, the search engines, zt-override, and the three corp.rhocfsandbox.internal names). anything else is dropped by the logpush filter, again by the worker on ingest, and again when this page reads the table.</li>
+    <li><strong>policy names:</strong> only <code>SITE_</code> rules are named. if any other rule matches a demo query, it shows as "non-site policy, name hidden".</li>
+    <li><strong>other locations and devices:</strong> the job only exports the demo dns location.</li>
+  </ul>
 
   <h2># what's the config</h2>
   <table class="kv">
     <tr><td>logpush job</td><td><code>site-zt-gateway-dns-demo</code> · dataset <code>gateway_dns</code> · ndjson · batches every ~30s</td></tr>
-    <tr><td>filter</td><td><code>{`{"where":{"key":"Location","operator":"eq","value":"SITE_zt_doh_demo"}}`}</code></td></tr>
+    <tr><td>filter</td><td><code>{`Location == "SITE_zt_doh_demo" AND QueryName in [<demo allowlist>]`}</code></td></tr>
     <tr><td>fields</td><td>Datetime, QueryName, QueryTypeName, ResolverDecision, PolicyName, ResolverPolicyName, QueryCategoryNames, ResolvedIPs, RCode, Location</td></tr>
     <tr><td>destination</td><td>https endpoint on worker <code>site-zt-logs</code> · shared secret sent as a header</td></tr>
     <tr><td>storage</td><td>d1 database <code>SITE_zt_logs_db</code> · last 500 rows kept</td></tr>
