@@ -1,4 +1,4 @@
-// GET /api/zaraz-hits: last 10 rows recorded by /api/zaraz-hit (closed set: ts, event enum, via enum).
+// GET /api/zaraz-hits: last 10 rows recorded by the site-zaraz-sink worker (closed set: ts, event enum, via enum).
 
 interface Env { DB_DEMOS: D1Database; }
 const EVENTS = ['site_zaraz_demo', 'other'];
