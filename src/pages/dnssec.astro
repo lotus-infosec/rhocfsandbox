@@ -1,0 +1,67 @@
+---
+import Layout from '../layouts/Layout.astro';
+---
+<Layout title="dnssec · rhocfsandbox" active="demos">
+  <h1><span class="prompt">demo: dnssec</span></h1>
+  <p class="dim">
+    dnssec signs this zone's dns records so a validating resolver can prove the answer came from the
+    real authoritative servers and wasn't changed in transit. the buttons below ask 1.1.1.1 (a
+    validating resolver) over dns-over-https, live from your browser.
+  </p>
+
+  <h2># check it live</h2>
+  <div class="btn-row">
+    <button class="demo" data-q="rhocfsandbox.com|A">A + signature (AD flag)</button>
+    <button class="demo" data-q="rhocfsandbox.com|DS">DS at .com (chain of trust)</button>
+    <button class="demo" data-q="rhocfsandbox.com|DNSKEY">DNSKEY (zone keys)</button>
+    <button class="demo danger" data-q="dnssec-failed.org|A">broken zone: dnssec-failed.org</button>
+  </div>
+  <div class="log-out" id="out"><span class="dim">pick a query…</span></div>
+
+  <h2># what to look for</h2>
+  <table class="kv">
+    <tr><td>AD = true</td><td>"authenticated data": the resolver validated the whole chain (root → .com → this zone)</td></tr>
+    <tr><td>RRSIG</td><td>the signature record returned next to the answer</td></tr>
+    <tr><td>DS</td><td>hash of this zone's key, published in the parent (.com). this is what links the chain</td></tr>
+    <tr><td>SERVFAIL</td><td>what a validating resolver returns when signatures don't check out (see dnssec-failed.org)</td></tr>
+  </table>
+
+  <h2># try from your terminal</h2>
+  <pre><code>{`dig +dnssec rhocfsandbox.com A @1.1.1.1      # look for "flags: ... ad" and an RRSIG
+dig rhocfsandbox.com DS @1.1.1.1             # DS record at the .com parent
+dig dnssec-failed.org A @1.1.1.1             # status: SERVFAIL (validation failure)
+dig +cd dnssec-failed.org A @1.1.1.1         # +cd disables checking: answer comes back`}</code></pre>
+
+  <h2># what's the config</h2>
+  <table class="kv">
+    <tr><td>dashboard</td><td>dns → settings → dnssec → enable</td></tr>
+    <tr><td>algorithm</td><td>13 (ecdsa p-256 sha-256), signed on the fly by cloudflare</td></tr>
+    <tr><td>ds record</td><td>registrar is cloudflare registrar, so the ds record is published to .com automatically. with another registrar you paste the ds record there yourself.</td></tr>
+    <tr><td>propagation</td><td>status shows "pending" until .com publishes the ds (usually minutes to a couple of hours)</td></tr>
+  </table>
+
+  <h2># why this matters</h2>
+  <p class="dim">
+    without dnssec, a resolver can be fed a forged answer (cache poisoning) and send users to an
+    attacker. dnssec doesn't encrypt anything (that's what doh / dot do); it proves authenticity.
+    the two together cover integrity and privacy.
+  </p>
+
+  <script>
+    const out = document.getElementById('out');
+    const TYPES = { 1: 'A', 43: 'DS', 46: 'RRSIG', 48: 'DNSKEY', 5: 'CNAME', 6: 'SOA' };
+    const RC = { 0: 'NOERROR', 2: 'SERVFAIL', 3: 'NXDOMAIN' };
+    const esc = (s) => String(s).replace(/</g, '&lt;');
+    document.querySelectorAll('button[data-q]').forEach((b) => b.addEventListener('click', async () => {
+      const [name, type] = b.dataset.q.split('|');
+      out.innerHTML = `<span class="dim">asking 1.1.1.1 for ${name} ${type}…</span>`;
+      try {
+        const j = await (await fetch(`https://cloudflare-dns.com/dns-query?name=${name}&type=${type}&do=true`, { headers: { accept: 'application/dns-json' } })).json();
+        const rows = [`<div class="line ${j.Status === 0 ? 'ok' : 'err'}">status: ${RC[j.Status] ?? j.Status} · AD (validated): ${j.AD}</div>`];
+        for (const a of j.Answer || []) rows.push(`<div class="line">${TYPES[a.type] || a.type} · ${esc(a.data).slice(0, 110)}</div>`);
+        if (!(j.Answer || []).length) rows.push(`<div class="line dim">no answer records${type === 'DS' ? ' (ds not published yet: dnssec may still be pending)' : ''}</div>`);
+        out.innerHTML = rows.join('');
+      } catch (e) { out.innerHTML = `<div class="line err">${e.message}</div>`; }
+    }));
+  </script>
+</Layout>

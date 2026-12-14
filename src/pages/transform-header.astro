@@ -1,0 +1,57 @@
+---
+import Layout from '../layouts/Layout.astro';
+---
+<Layout title="transform-header · rhocfsandbox" active="demos">
+  <h1><span class="prompt">demo: request header transform rule</span></h1>
+  <p class="dim">
+    a cloudflare transform rule adds a header to the request on its way to the origin.
+    the function behind <code>/api/transform-echo</code> never sets that header. it only reads
+    it and tells you whether it showed up. no origin code change, no redeploy.
+  </p>
+
+  <div class="btn-row">
+    <button class="demo" id="go">call /api/transform-echo</button>
+  </div>
+  <div class="log-out" id="out"><span class="dim">click the button…</span></div>
+
+  <h2># try from your terminal</h2>
+  <pre><code>{`curl -s "https://rhocfsandbox.com/api/transform-echo"
+
+# expected
+# "x-rho-transform": "seen-by-transform-rule",
+# "injected_by_edge": true`}</code></pre>
+
+  <h2># what's the rule</h2>
+  <table class="kv">
+    <tr><td>dashboard</td><td>rules → overview → request header transform rules</td></tr>
+    <tr><td>rule name</td><td><code>SITE_transform_req_header</code></td></tr>
+    <tr><td>expression</td><td><code>http.request.uri.path eq "/api/transform-echo"</code></td></tr>
+    <tr><td>action</td><td>set static header <code>x-rho-transform: seen-by-transform-rule</code></td></tr>
+    <tr><td>phase</td><td><code>http_request_late_transform</code></td></tr>
+  </table>
+
+  <h2># how it works</h2>
+  <pre><code>{`browser ──► cloudflare edge ──────────────────────► origin (pages function)
+            transform rule adds              reads x-rho-transform,
+            x-rho-transform                  echoes it back`}</code></pre>
+
+  <h2># why this matters</h2>
+  <p class="dim">
+    common uses: tell the origin which edge path a request took, pass a shared secret so the
+    origin only trusts traffic from cloudflare, add geo or bot signals as headers, or strip
+    headers you don't want reaching the app. this is a transform rule, not a waf rule: it changes
+    the request, it doesn't allow or block it.
+  </p>
+
+  <script>
+    const out = document.getElementById('out');
+    document.getElementById('go').addEventListener('click', async () => {
+      out.innerHTML = '<span class="dim">calling…</span>';
+      try {
+        const j = await (await fetch('/api/transform-echo', { cache: 'no-store' })).json();
+        const cls = j.injected_by_edge ? 'ok' : 'err';
+        out.innerHTML = `<div class="line ${cls}">x-rho-transform = ${j['x-rho-transform'] ?? '(missing)'}</div><div class="line dim">injected_by_edge = ${j.injected_by_edge}</div>`;
+      } catch (e) { out.innerHTML = `<div class="line err">${e.message}</div>`; }
+    });
+  </script>
+</Layout>

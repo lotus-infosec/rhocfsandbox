@@ -1,0 +1,63 @@
+---
+import Layout from '../layouts/Layout.astro';
+---
+<Layout title="dns-analytics · rhocfsandbox" active="demos">
+  <h1><span class="prompt">explainer: dns analytics</span></h1>
+  <p class="dim">
+    every query to cloudflare's authoritative dns for a zone is counted and broken down. this page
+    walks through what you can see for <code>rhocfsandbox.com</code> and how to pull the same numbers
+    from the graphql api. generate a few queries first with the button so there's something fresh.
+  </p>
+
+  <h2># make some queries</h2>
+  <div class="btn-row"><button class="demo" id="go">send 10 lookups (via 1.1.1.1 doh)</button></div>
+  <div class="log-out" id="out"><span class="dim">click to generate traffic…</span></div>
+  <p class="dim">resolvers cache answers, so not every lookup reaches the authoritative servers. that's normal and shows up as lower counts than you sent.</p>
+
+  <h2># dashboard tour</h2>
+  <table class="kv">
+    <tr><td>where</td><td>zone → dns → analytics</td></tr>
+    <tr><td>breakdowns</td><td>query name, query type, response code (noerror / nxdomain / servfail), data center, source ip version, protocol (udp / tcp / doh)</td></tr>
+    <tr><td>use it for</td><td>spot nxdomain floods or random-subdomain attacks, find records nobody queries anymore, check which colos serve a region, confirm a migration actually moved traffic</td></tr>
+  </table>
+
+  <h2># same data from the api</h2>
+  <pre><code>{`# POST https://api.cloudflare.com/client/v4/graphql   (token: zone analytics read)
+query {
+  viewer {
+    zones(filter: { zoneTag: "<zone-id>" }) {
+      dnsAnalyticsAdaptiveGroups(
+        limit: 10
+        filter: { datetime_geq: "2026-12-14T00:00:00Z" }
+        orderBy: [count_DESC]
+      ) {
+        count
+        dimensions { queryName queryType responseCode }
+      }
+    }
+  }
+}`}</code></pre>
+
+  <h2># related</h2>
+  <p class="dim">
+    <a href="/dnssec/">dnssec</a> (signing these answers) ·
+    <a href="/dns-firewall/">dns firewall</a> (the same edge, in front of your own nameservers) ·
+    <a href="/zt/logs/">zero trust dns logs</a> (the resolver side: what your users look up)
+  </p>
+
+  <script>
+    const out = document.getElementById('out');
+    const names = ['rhocfsandbox.com|A', 'rhocfsandbox.com|AAAA', 'www.rhocfsandbox.com|A', 'rhocfsandbox.com|MX', 'rhocfsandbox.com|TXT', 'lb-demo.rhocfsandbox.com|A', 'zt-override.rhocfsandbox.com|A', 'does-not-exist.rhocfsandbox.com|A', 'rhocfsandbox.com|HTTPS', 'rhocfsandbox.com|NS'];
+    const RC = { 0: 'NOERROR', 2: 'SERVFAIL', 3: 'NXDOMAIN' };
+    document.getElementById('go').addEventListener('click', async () => {
+      out.innerHTML = '';
+      for (const n of names) {
+        const [name, type] = n.split('|');
+        try {
+          const j = await (await fetch(`https://cloudflare-dns.com/dns-query?name=${name}&type=${type}`, { headers: { accept: 'application/dns-json' } })).json();
+          out.innerHTML += `<div class="line ${j.Status === 0 ? 'ok' : 'warn'}">${type.padEnd(5)} ${name} → ${RC[j.Status] ?? j.Status} (${(j.Answer || []).length} records)</div>`;
+        } catch (e) { out.innerHTML += `<div class="line err">${name}: ${e.message}</div>`; }
+      }
+    });
+  </script>
+</Layout>

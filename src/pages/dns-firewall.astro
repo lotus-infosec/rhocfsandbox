@@ -1,0 +1,43 @@
+---
+import Layout from '../layouts/Layout.astro';
+---
+<Layout title="dns-firewall · rhocfsandbox" active="demos">
+  <h1><span class="prompt">explainer: dns firewall</span></h1>
+  <p class="dim">
+    dns firewall puts cloudflare's network in front of nameservers you already run. you keep your
+    own authoritative dns (bind, infoblox, powerdns, a hosting provider) and cloudflare answers
+    from cache, absorbs ddos, and only forwards what it needs to. it's built for organizations and
+    hosting providers who can't move their zones to cloudflare dns.
+  </p>
+
+  <h2># how it works</h2>
+  <pre><code>{`resolver ──► cloudflare dns firewall cluster (anycast ips) ──► your nameservers
+             · answers from cache (min/max ttl you set)          (only cache misses)
+             · rate limits per resolver
+             · serves stale answers if your servers go down
+             · ecs + negative caching controls`}</code></pre>
+
+  <h2># key settings</h2>
+  <table class="kv">
+    <tr><td>upstream ips</td><td>your existing nameservers</td></tr>
+    <tr><td>cluster ips</td><td>anycast ips cloudflare assigns (or bring your own); you publish these as your ns glue</td></tr>
+    <tr><td>min / max cache ttl</td><td>floor and ceiling on how long answers are cached</td></tr>
+    <tr><td>attack mitigation</td><td>"only when upstream is unhealthy" or always; serves cached answers under attack</td></tr>
+    <tr><td>ratelimit</td><td>queries per second per resolver ip</td></tr>
+    <tr><td>deprecate any requests</td><td>refuse ANY queries (amplification vector)</td></tr>
+  </table>
+
+  <h2># dns firewall vs other cloudflare dns</h2>
+  <table class="kv">
+    <tr><td>authoritative dns</td><td>cloudflare hosts the zone (this site does). see <a href="/dnssec/">dnssec</a>, <a href="/dns-analytics/">dns analytics</a></td></tr>
+    <tr><td>dns firewall</td><td>you host the zone, cloudflare proxies and caches it</td></tr>
+    <tr><td>secondary dns</td><td>you host the primary, cloudflare serves a synced copy</td></tr>
+    <tr><td>gateway dns</td><td>the resolver side: filtering what your users look up. see <a href="/zt/dns-policies/">gateway dns policies</a></td></tr>
+  </table>
+
+  <h2># why it's an explainer here</h2>
+  <p class="dim">
+    a live demo needs upstream nameservers outside cloudflare and a provisioned cluster. this site's
+    zone is hosted on cloudflare dns, so there's nothing for dns firewall to sit in front of.
+  </p>
+</Layout>

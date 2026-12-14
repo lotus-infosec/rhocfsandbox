@@ -1,0 +1,51 @@
+---
+import Layout from '../layouts/Layout.astro';
+---
+<Layout title="redirects · rhocfsandbox" active="demos">
+  <h1><span class="prompt">demo: redirect rules (static + dynamic)</span></h1>
+  <p class="dim">
+    two single redirect rules, both answered at the cloudflare edge. the origin never sees these
+    requests. one is a fixed old-url → new-url move, the other builds the target from the path.
+  </p>
+
+  <h2># static: /redirect-old → /redirect-new/</h2>
+  <div class="btn-row"><a class="demo" href="/redirect-old?from=button">go to /redirect-old</a></div>
+  <pre><code>{`curl -sI "https://rhocfsandbox.com/redirect-old?utm=test" | grep -iE "^HTTP|^location"
+# HTTP/2 301
+# location: https://rhocfsandbox.com/redirect-new/?utm=test`}</code></pre>
+  <table class="kv">
+    <tr><td>rule name</td><td><code>SITE_redirect_old</code></td></tr>
+    <tr><td>expression</td><td><code>{`http.request.uri.path in {"/redirect-old" "/redirect-old/"}`}</code></td></tr>
+    <tr><td>action</td><td>static redirect · 301 · <code>https://rhocfsandbox.com/redirect-new/</code> · preserve query string</td></tr>
+  </table>
+
+  <h2># dynamic: /go/&lt;anything&gt; → developers.cloudflare.com/&lt;anything&gt;</h2>
+  <div class="btn-row">
+    <a class="demo" href="/go/workers/">/go/workers/</a>
+    <a class="demo" href="/go/rules/snippets/">/go/rules/snippets/</a>
+    <a class="demo" href="/go/cloudflare-one/">/go/cloudflare-one/</a>
+  </div>
+  <pre><code>{`curl -sI "https://rhocfsandbox.com/go/workers/" | grep -iE "^HTTP|^location"
+# HTTP/2 302
+# location: https://developers.cloudflare.com/workers/`}</code></pre>
+  <table class="kv">
+    <tr><td>rule name</td><td><code>SITE_redirect_go_slug</code></td></tr>
+    <tr><td>expression</td><td><code>{`http.request.full_uri wildcard "https://rhocfsandbox.com/go/*"`}</code></td></tr>
+    <tr><td>target</td><td><code>{`wildcard_replace(http.request.full_uri, "https://rhocfsandbox.com/go/*", "https://developers.cloudflare.com/\${1}")`}</code></td></tr>
+    <tr><td>action</td><td>dynamic redirect · 302</td></tr>
+  </table>
+
+  <h2># same ruleset, existing rule</h2>
+  <p class="dim">
+    the www → apex redirect for this site lives in the same ruleset
+    (<code>www.rhocfsandbox.com/*</code> → <code>rhocfsandbox.com/*</code>, 301). rules are evaluated
+    in order and the first match wins.
+  </p>
+
+  <h2># when to use which</h2>
+  <table class="kv">
+    <tr><td>single redirects</td><td>pattern-based or one-off moves, like these. expression + target.</td></tr>
+    <tr><td>bulk redirects</td><td>thousands of fixed url → url pairs from a list (migrations). account-level.</td></tr>
+    <tr><td>snippets / workers</td><td>logic a rule can't express (lookups, a/b splits, header-driven targets).</td></tr>
+  </table>
+</Layout>
