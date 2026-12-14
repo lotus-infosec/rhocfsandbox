@@ -1,0 +1,72 @@
+---
+import Layout from '../layouts/Layout.astro';
+---
+<Layout title="zaraz-tag · rhocfsandbox" active="demos">
+  <h1><span class="prompt">demo: zaraz server-side tag</span></h1>
+  <p class="dim">
+    zaraz is cloudflare's tag manager. instead of loading third-party analytics scripts in your browser,
+    the page sends one small event to cloudflare and zaraz makes the third-party call from the edge.
+    here the "third party" is an endpoint on this site, so you can see the call land. open devtools →
+    network before you click: you'll see a request to <code>/cdn-cgi/zaraz/t</code>, and no request to
+    <code>/api/zaraz-hit</code> from your browser.
+  </p>
+
+  <h2># fire it</h2>
+  <div class="btn-row"><button class="demo" id="go">zaraz.track('site_zaraz_demo')</button></div>
+  <div class="log-out" id="out"><span class="dim">checking that zaraz loaded…</span></div>
+
+  <h2># recent hits on /api/zaraz-hit</h2>
+  <div class="log-out" id="hits"><span class="dim">loading…</span></div>
+
+  <h2># what's the config</h2>
+  <table class="kv">
+    <tr><td>dashboard</td><td>zaraz → tools configuration</td></tr>
+    <tr><td>tool</td><td><code>SITE_zaraz_http_request</code> (http request managed component, runs server-side)</td></tr>
+    <tr><td>trigger</td><td><code>SITE_zaraz_demo_click</code>: <code>{`{{ client.__zarazTrack }}`}</code> equals <code>site_zaraz_demo</code></td></tr>
+    <tr><td>action</td><td>GET <code>https://rhocfsandbox.com/api/zaraz-hit?event=site_zaraz_demo</code></td></tr>
+    <tr><td>scope</td><td>config rule <code>SITE_config_zaraz_demo_only</code> turns zaraz off everywhere except this page (and <code>/cdn-cgi/</code>)</td></tr>
+  </table>
+
+  <h2># how it works</h2>
+  <pre><code>{`browser ── zaraz.track() ──► /cdn-cgi/zaraz/t (cloudflare edge)
+                                    │
+                                    └─ zaraz runs the tool server-side ──► third-party endpoint
+                                       (here: /api/zaraz-hit, marked "cloudflare edge (zaraz)")`}</code></pre>
+
+  <h2># why this matters</h2>
+  <p class="dim">
+    every analytics or ad pixel you load client-side costs page speed, runs third-party js with access
+    to your page, and leaks visitor data you don't control. zaraz moves those calls to cloudflare:
+    faster pages, less third-party code in the browser, and privacy controls (trim ips, strip query
+    strings, consent management) applied before anything leaves.
+  </p>
+
+  <script>
+    const out = document.getElementById('out');
+    const hitsEl = document.getElementById('hits');
+    async function loadHits() {
+      try {
+        const j = await (await fetch('/api/zaraz-hits', { cache: 'no-store' })).json();
+        hitsEl.innerHTML = j.hits.length
+          ? j.hits.map((h) => `<div class="line ${h.via.startsWith('cloudflare') ? 'ok' : 'warn'}">${h.ts.replace('T', ' ').replace('Z', '')} · ${h.event} · ${h.via}</div>`).join('')
+          : '<span class="dim">no hits yet</span>';
+        return j.hits[0]?.ts;
+      } catch (e) { hitsEl.innerHTML = `<div class="line err">${e.message}</div>`; }
+    }
+    const ready = () => typeof window.zaraz?.track === 'function';
+    setTimeout(() => { out.innerHTML = ready() ? '<div class="line ok">zaraz loaded on this page</div>' : '<div class="line err">zaraz not loaded (blocked by an extension?)</div>'; }, 1200);
+    document.getElementById('go').addEventListener('click', async () => {
+      if (!ready()) { out.innerHTML = '<div class="line err">zaraz is not loaded on this page</div>'; return; }
+      const before = await loadHits();
+      await window.zaraz.track('site_zaraz_demo');
+      out.innerHTML = '<div class="line">event sent to /cdn-cgi/zaraz/t. waiting for zaraz to call the endpoint…</div>';
+      for (let i = 0; i < 10; i++) {
+        await new Promise((r) => setTimeout(r, 1500));
+        const latest = await loadHits();
+        if (latest && latest !== before) { out.innerHTML = '<div class="line ok">zaraz called /api/zaraz-hit from cloudflare. your browser never did.</div>'; return; }
+      }
+      out.innerHTML = '<div class="line warn">no new hit yet. zaraz calls can take a few seconds; hit refresh below in a moment.</div>';
+    });
+    loadHits();
+  </script>
+</Layout>

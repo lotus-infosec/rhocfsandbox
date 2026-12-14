@@ -1,0 +1,66 @@
+---
+import Layout from '../layouts/Layout.astro';
+---
+<Layout title="waiting-room · rhocfsandbox" active="demos">
+  <h1><span class="prompt">demo: waiting room</span></h1>
+  <p class="dim">
+    a cloudflare waiting room protects <code>/queue/</code>. it's set to <b>queue all</b>, so every
+    visitor is held in a branded queue page served by cloudflare at the edge, and nothing reaches the
+    origin. that's how you'd run a pre-launch lobby, a ticket drop that opens at a set time, or a
+    maintenance window. in normal mode the room only queues people once traffic passes the limits you
+    set.
+  </p>
+
+  <h2># trigger it (browser)</h2>
+  <div class="btn-row">
+    <a class="demo" href="/queue/">open /queue/ (you'll be queued)</a>
+    <button class="demo" id="json">fetch /queue/ as json</button>
+  </div>
+  <div class="log-out" id="out"><span class="dim">the json button sends <code>Accept: application/json</code>, the way a mobile app would…</span></div>
+
+  <h2># try from your terminal</h2>
+  <pre><code>{`curl -s -o /dev/null -w "%{http_code}\\n" https://rhocfsandbox.com/queue/
+# 202   (queueing status code, html queue page)
+
+curl -s -H "Accept: application/json" https://rhocfsandbox.com/queue/
+# {"cfWaitingRoom":{"inWaitingRoom":true,"queueAll":true,...}}`}</code></pre>
+
+  <h2># what's the config</h2>
+  <table class="kv">
+    <tr><td>dashboard</td><td>traffic → waiting room</td></tr>
+    <tr><td>room</td><td><code>SITE_waiting_room_demo</code></td></tr>
+    <tr><td>host + path</td><td><code>rhocfsandbox.com/queue/</code> (and everything under it)</td></tr>
+    <tr><td>queue all</td><td>on (everyone waits)</td></tr>
+    <tr><td>limits</td><td>200 new users / minute · 200 total active users · 1 minute session</td></tr>
+    <tr><td>queueing method</td><td>fifo · status code 202</td></tr>
+    <tr><td>queue page</td><td>custom html (mustache template, matches this site)</td></tr>
+    <tr><td>json response</td><td>on: <code>Accept: application/json</code> gets machine-readable queue state</td></tr>
+  </table>
+
+  <h2># how it works</h2>
+  <pre><code>{`visitor ──► cloudflare edge ──► waiting room: room has capacity and not queue-all?
+                                   │ yes ──► origin (sets __cfwaitingroom cookie, session timer)
+                                   │ no  ──► queue page (202), auto-refresh, keeps place in line`}</code></pre>
+
+  <h2># options worth knowing</h2>
+  <table class="kv">
+    <tr><td>queueing methods</td><td>fifo, random (lottery), passthrough, reject (static "sold out" page)</td></tr>
+    <tr><td>events</td><td>schedule a different config for a time window (pre-queue before a drop, then random selection)</td></tr>
+    <tr><td>turnstile</td><td>challenge bots in the queue so they can't hold places</td></tr>
+    <tr><td>rules</td><td>bypass the room for admins, api clients, or specific paths</td></tr>
+    <tr><td>analytics</td><td>queued vs active users, estimated wait, time in queue</td></tr>
+  </table>
+
+  <script>
+    const out = document.getElementById('out');
+    document.getElementById('json').addEventListener('click', async () => {
+      out.innerHTML = '<span class="dim">fetching…</span>';
+      try {
+        const res = await fetch('/queue/', { headers: { Accept: 'application/json' }, cache: 'no-store' });
+        const txt = await res.text();
+        let body; try { body = JSON.stringify(JSON.parse(txt), null, 2); } catch { body = txt.slice(0, 300); }
+        out.innerHTML = `<div class="line ${res.status === 202 ? 'warn' : 'ok'}">HTTP ${res.status}</div><pre style="margin:.4rem 0 0">${body.replace(/</g, '&lt;')}</pre>`;
+      } catch (e) { out.innerHTML = `<div class="line err">${e.message}</div>`; }
+    });
+  </script>
+</Layout>

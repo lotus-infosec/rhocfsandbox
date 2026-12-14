@@ -146,6 +146,18 @@ import Layout from '../layouts/Layout.astro';
     </a>
   </div>
 
+  <h2># traffic + tags</h2>
+  <div class="grid">
+    <a href="/waiting-room/" class="card">
+      <h3>waiting room <span class="badge live">live</span></h3>
+      <p class="dim">queue-all room on <code>/queue/</code> with a custom queue page and json mode for apps.</p>
+    </a>
+    <a href="/zaraz-tag/" class="card">
+      <h3>zaraz server-side tag <span class="badge live">live</span></h3>
+      <p class="dim">zaraz.track() in the browser, the third-party call happens from cloudflare. watch it land.</p>
+    </a>
+  </div>
+
   <h2># developer platform</h2>
   <div class="grid">
     <a href="/counter/" class="card">
@@ -224,8 +236,12 @@ import Layout from '../layouts/Layout.astro';
       <h3>security analytics tour <span class="badge live">live</span></h3>
       <p class="dim">which demo on this site lands where in security analytics and events, and how to find your own ray id.</p>
     </a>
+    <a href="/logpush/" class="card">
+      <h3>logpush: http requests <span class="badge live">live</span></h3>
+      <p class="dim">fire requests at demo paths, see them come back through logpush → worker → d1 in about a minute.</p>
+    </a>
     <a href="/zt/logs/" class="card">
-      <h3>logpush live feed <span class="badge live">live</span></h3>
+      <h3>logpush: gateway dns <span class="badge live">live</span></h3>
       <p class="dim">gateway dns logs pushed to a worker + d1. run a lookup and watch it show up.</p>
     </a>
     <a href="/zt/dex/" class="card">
