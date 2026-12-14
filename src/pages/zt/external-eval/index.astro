@@ -1,0 +1,82 @@
+---
+import Layout from '../../../layouts/Layout.astro';
+import { ZT_EXTEVAL } from '../../../data/zt';
+---
+<Layout title="external-eval · rhocfsandbox" active="zt">
+  <h1><span class="prompt">demo: access external evaluation</span></h1>
+  <p class="dim">
+    access policies cover identity, device, location, and network. sometimes
+    the decision depends on something only your systems know: is this person
+    on call, is there an open change ticket, is the store open. external
+    evaluation lets access ask your api. after sign-in, access sends a signed
+    token with the user's identity to a url you choose, and your api answers
+    yes or no with its own signed token. here that api is a worker with a
+    deliberately silly rule you can watch flip: allow only during even utc minutes.
+  </p>
+
+  <h2># what the rule says right now</h2>
+  <div class="log-out" id="out"><span class="dim">asking the worker…</span></div>
+  <p class="dim">refreshes every 5 seconds. "recent" lists the last decisions the worker returned to access (time, outcome, country only).</p>
+
+  <h2># try it</h2>
+  <a class="demo" href="/zt/external-eval/enter/">enter the gated page</a>
+  <p class="dim">the policy also requires the site owner's identity, so the worker can only ever narrow access, never widen it. visitors stop at the gate. the owner gets in on even minutes and the branded denied page on odd ones.</p>
+
+  <h2># try from your terminal</h2>
+  <pre><code>{`# the public keys access uses to verify the worker's answers
+curl -s ${ZT_EXTEVAL}/keys
+
+# what the rule would answer right now
+curl -s ${ZT_EXTEVAL}/status`}</code></pre>
+
+  <h2># what's the rule</h2>
+  <table class="kv">
+    <tr><td>access application</td><td><code>SITE_zt_external_eval</code> · <code>/zt/external-eval/enter</code> · session 15m</td></tr>
+    <tr><td>policy</td><td><code>SITE_zt_external_eval</code> · allow</td></tr>
+    <tr><td>include</td><td>site owner identities</td></tr>
+    <tr><td>require</td><td>external evaluation · evaluate url <code>site-zt-exteval…/</code> · keys url <code>site-zt-exteval…/keys</code></td></tr>
+    <tr><td>worker</td><td><code>site-zt-exteval</code> · verifies the access token against the team's public certs, signs <code>{`{success, nonce, iat, exp}`}</code> with an rs256 key held as a worker secret</td></tr>
+    <tr><td>dashboard</td><td>access controls → policies → add rule → external evaluation</td></tr>
+  </table>
+
+  <h2># how it works</h2>
+  <pre class="ascii">{`
+  user ──▶ idp sign-in ──▶ access
+                             │ POST {token: <access-signed jwt: identity + nonce>}
+                             ▼
+                      evaluate url (worker)
+                             │ verify access signature
+                             │ business logic: utc minute even?
+                             │ sign {success, nonce} with its own key
+                             ▼
+                      access verifies with keys url
+                             ├─ success: true  ──▶ app
+                             └─ success: false ──▶ denied
+  `}</pre>
+
+  <h2># why this matters</h2>
+  <ul class="plain">
+    <li>plugs any signal into access: hr status, on-call schedule, ticketing, a risk engine you already run.</li>
+    <li>both directions are signed, so nobody in the middle can forge an allow.</li>
+    <li>keep the session short (15m here) so the external decision is re-checked often.</li>
+  </ul>
+
+  <h2># docs</h2>
+  <ul class="plain">
+    <li><a href="https://developers.cloudflare.com/cloudflare-one/access-controls/policies/external-evaluation/" rel="noopener">external evaluation rules</a></li>
+  </ul>
+  <script define:vars={{ ZT_EXTEVAL }}>
+    const out = document.getElementById('out');
+    const line = (cls, t) => { const d = document.createElement('div'); d.className = 'line ' + cls; d.textContent = t; return d; };
+    async function tick() {
+      try {
+        const s = await (await fetch(ZT_EXTEVAL + '/status', { cache: 'no-store' })).json();
+        out.innerHTML = '';
+        out.append(line('', 'now (utc): ' + s.now_utc), line(s.allow ? 'ok' : 'err', 'decision: ' + (s.allow ? 'allow' : 'deny') + '  (minute ' + s.minute + ', ' + s.rule + ')'));
+        if (s.recent?.length) { out.append(line('', 'recent:')); s.recent.slice(0, 5).forEach((r) => out.append(line(r.decision === 'allow' ? 'ok' : 'warn', '  ' + r.at + '  ' + r.decision + (r.country ? '  ' + r.country : '')))); }
+      } catch (e) { out.innerHTML = ''; out.append(line('err', 'failed: ' + e.message)); }
+    }
+    tick(); setInterval(tick, 5000);
+  </script>
+  <style>.ascii { background:#0d0d0d; padding:1rem; overflow-x:auto; color:#888; font-size:.85rem; line-height:1.2; }</style>
+</Layout>

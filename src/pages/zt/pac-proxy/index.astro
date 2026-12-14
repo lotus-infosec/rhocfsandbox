@@ -1,0 +1,61 @@
+---
+import Layout from '../../../layouts/Layout.astro';
+import { ZT_LAB } from '../../../data/zt';
+---
+<Layout title="pac-proxy · rhocfsandbox" active="zt">
+  <h1><span class="prompt">demo: pac file + authorization proxy endpoint</span></h1>
+  <p class="dim">
+    not every device can run a client: vdi, kiosks, locked-down contractor
+    laptops. a pac file tells the browser to send traffic to a gateway proxy
+    endpoint instead. the authorization endpoint type adds identity: the first
+    request through the proxy bounces you to an access login, and after that
+    every request is filtered by gateway with your identity attached.
+  </p>
+
+  <h2># see it</h2>
+  <a class="demo" href={`${ZT_LAB}/pac`}>view the demo pac file</a>
+  <p class="dim">it only sends rhocfsandbox.com and testcategory.com through the proxy. everything else goes direct.</p>
+
+  <h2># trigger it (needs the owner's login)</h2>
+  <ol style="padding-left:1.5rem;color:var(--fg-dim)">
+    <li>chrome or firefox (safari and ios don't support https proxies): set the automatic proxy configuration url to the pac link above</li>
+    <li>trust the gateway root certificate (authorization endpoints always decrypt tls)</li>
+    <li>open <code>malware.testcategory.com</code>: access login first, then gateway's block page</li>
+  </ol>
+  <p class="dim">signing in to the proxy is limited to the site owner, so for visitors the demo ends at the access login.</p>
+
+  <h2># what's the config</h2>
+  <table class="kv">
+    <tr><td>proxy endpoint</td><td><code>SITE_zt_proxy_identity</code> · kind: authorization (identity)</td></tr>
+    <tr><td>access application</td><td><code>SITE_zt_proxy_endpoint</code> · type proxy endpoint · policy <code>SITE_zt_owner_allow</code> · okta, one-time pin</td></tr>
+    <tr><td>hosted pac file</td><td><code>SITE_zt_pac_demo</code> on cloudflare's pac host (the link above serves the same content from a worker)</td></tr>
+    <tr><td>policies applied</td><td>all gateway dns, http, and network policies, with identity selectors available</td></tr>
+    <tr><td>dashboard</td><td>networks → resolvers &amp; proxies → proxy endpoints</td></tr>
+  </table>
+
+  <h2># how it works</h2>
+  <pre class="ascii">{`
+  browser ──pac: demo host?──▶ HTTPS <endpoint>.proxy.cloudflare-gateway.com
+     │                                   │ no auth cookie yet
+     │                                   ▼
+     │                         access login (owner only) ──▶ cookie
+     │                                   │
+     │                                   ▼
+     │                         gateway: dns + http + network policies, with identity
+     └──pac: anything else──▶ DIRECT
+  `}</pre>
+
+  <h2># why this matters</h2>
+  <ul class="plain">
+    <li>identity-aware secure web gateway with nothing installed but a browser setting.</li>
+    <li>source ip endpoints are the other option: no login, filtered by the office's egress ip.</li>
+    <li>known limits: no udp, no http/3, no safari/ios, tls always inspected. pick traffic in the pac file accordingly.</li>
+  </ul>
+
+  <h2># docs</h2>
+  <ul class="plain">
+    <li><a href="https://developers.cloudflare.com/cloudflare-one/traffic-controls/proxy-endpoints/" rel="noopener">proxy endpoints</a></li>
+    <li><a href="https://developers.cloudflare.com/cloudflare-one/traffic-controls/proxy-endpoints/best-practices/" rel="noopener">pac file best practices</a></li>
+  </ul>
+  <style>.ascii { background:#0d0d0d; padding:1rem; overflow-x:auto; color:#888; font-size:.85rem; line-height:1.2; }</style>
+</Layout>
