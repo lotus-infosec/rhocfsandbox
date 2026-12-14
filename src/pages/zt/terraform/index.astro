@@ -1,0 +1,123 @@
+---
+import Layout from '../../../layouts/Layout.astro';
+---
+<Layout title="terraform · rhocfsandbox" active="zt">
+  <h1><span class="prompt">demo: terraform for zero trust</span></h1>
+  <p class="dim">
+    every access app, policy, gateway rule, and list behind the /zt demos also
+    exists as terraform. the config below was generated from the live account
+    and validated against the cloudflare provider (v5). policy as code means
+    reviews in pull requests, a history of who changed what, and the ability
+    to rebuild the whole lab in another account with one apply.
+  </p>
+
+  <h2># what's in it</h2>
+  <table class="kv">
+    <tr><td><code>cloudflare_zero_trust_access_policy</code></td><td>13</td></tr>
+    <tr><td><code>cloudflare_zero_trust_access_application</code></td><td>15</td></tr>
+    <tr><td><code>cloudflare_zero_trust_list</code></td><td>1</td></tr>
+    <tr><td><code>cloudflare_zero_trust_gateway_policy</code></td><td>17</td></tr>
+    <tr><td><strong>total</strong></td><td>46 resources · <code>terraform validate</code>: success</td></tr>
+  </table>
+
+  <h2># excerpt: external evaluation demo</h2>
+  <pre><code>resource "cloudflare_zero_trust_access_policy" "site_zt_external_eval" &#123;
+  account_id = var.account_id
+  name       = "SITE_zt_external_eval"
+  decision   = "allow"
+  include = [
+    &#123;
+      email = &#123;
+        email = "<owner-email>"
+      &#125;
+    &#125;,
+    &#123;
+      email_domain = &#123;
+        domain = "rhocfsandbox.com"
+      &#125;
+    &#125;
+  ]
+  require = [
+    &#123;
+      external_evaluation = &#123;
+        evaluate_url = "https://site-zt-exteval.rhomanie-demo-account.workers.dev/"
+        keys_url     = "https://site-zt-exteval.rhomanie-demo-account.workers.dev/keys"
+      &#125;
+    &#125;
+  ]
+  session_duration = "15m"
+&#125;
+
+resource "cloudflare_zero_trust_access_application" "site_zt_external_eval" &#123;
+  account_id           = var.account_id
+  name                 = "SITE_zt_external_eval"
+  type                 = "self_hosted"
+  domain               = "rhocfsandbox.com/zt/external-eval/enter"
+  session_duration     = "15m"
+  app_launcher_visible = false
+  destinations = [
+    &#123;
+      type = "public"
+      uri  = "rhocfsandbox.com/zt/external-eval/enter"
+    &#125;,
+    &#123;
+      type = "public"
+      uri  = "rhocfsandbox.com/api/zt/identity/external-eval"
+    &#125;
+  ]
+  allowed_idps = [
+    "<uuid>",
+    "<uuid>"
+  ]
+  custom_pages = [
+    "<uuid>",
+    "<uuid>"
+  ]
+  policies = [
+    &#123; id = cloudflare_zero_trust_access_policy.site_zt_external_eval.id, precedence = 1 &#125;
+  ]
+&#125;
+
+resource "cloudflare_zero_trust_gateway_policy" "site_gw_dns_security_threats" &#123;
+  account_id  = var.account_id
+  name        = "SITE_gw_dns_security_threats"
+  description = "rhocfsandbox /zt phase 2 demo"
+  action      = "block"
+  enabled     = true
+  filters = [
+    "dns"
+  ]
+  traffic = "any(dns.security_category[*] in &#123;68 80 83 117 131 151 153 176 188&#125;) and dns.location in &#123;\"<location-id>\"&#125;"
+&#125;
+</code></pre>
+  <p class="dim">ids replaced with placeholders. the account id is a variable; credentials come from <code>CLOUDFLARE_API_TOKEN</code>.</p>
+
+  <h2># try from your terminal</h2>
+  <pre><code>export CLOUDFLARE_API_TOKEN=&lt;token with zero trust edit&gt;
+terraform init
+terraform plan -var account_id=&lt;your account id&gt;
+# import existing objects instead of recreating them:
+terraform import cloudflare_zero_trust_gateway_policy.site_gw_dns_security_threats &lt;account_id&gt;/&lt;rule_id&gt;</code></pre>
+
+  <h2># how it works</h2>
+  <pre class="ascii">{`
+  git repo (main.tf) ──pr──▶ review ──merge──▶ ci: terraform plan / apply
+                                                     │ cloudflare api
+                                                     ▼
+                                    access apps · policies · gateway rules · lists
+  `}</pre>
+
+  <h2># why this matters</h2>
+  <ul class="plain">
+    <li>zero trust policy is security-critical config. it deserves code review and an audit trail.</li>
+    <li>drift detection: <code>terraform plan</code> shows anything changed by hand in the dashboard.</li>
+    <li>the same modules stamp out consistent policy for every new app or tenant.</li>
+  </ul>
+
+  <h2># docs</h2>
+  <ul class="plain">
+    <li><a href="https://developers.cloudflare.com/cloudflare-one/api-terraform/" rel="noopener">api and terraform for cloudflare one</a></li>
+    <li><a href="https://registry.terraform.io/providers/cloudflare/cloudflare/latest/docs" rel="noopener">cloudflare terraform provider (registry.terraform.io)</a></li>
+  </ul>
+  <style>.ascii { background:#0d0d0d; padding:1rem; overflow-x:auto; color:#888; font-size:.85rem; line-height:1.2; }</style>
+</Layout>

@@ -1,0 +1,53 @@
+---
+import Layout from '../../../layouts/Layout.astro';
+---
+<Layout title="risk-score · rhocfsandbox" active="zt">
+  <h1><span class="prompt">demo: user risk scoring</span></h1>
+  <p class="dim">
+    a password and a passed mfa prompt say nothing about what the account did
+    yesterday. user risk scoring watches behavior across zero trust logs
+    (impossible travel, repeated dlp hits, malware, risky domains) and gives
+    each user a level: low, medium, or high. access policies can then use that
+    level, so a user who just logged in from two continents an hour apart loses
+    access to sensitive apps until someone looks.
+  </p>
+
+  <h2># try it</h2>
+  <a class="demo" href="/zt/risk-score/enter/">enter the risk-gated page</a>
+  <p class="dim">site owner only, and only while the owner's risk level isn't medium or high. visitors stop at the gate.</p>
+
+  <h2># what's the config</h2>
+  <table class="kv">
+    <tr><td>risk behaviors on</td><td>impossible travel (high) · high number of dlp policy matches (medium) · malware detected (medium) · high-risk domain visited (medium) · suspicious domain visited (medium)</td></tr>
+    <tr><td>access application</td><td><code>SITE_zt_risk_score</code> · <code>/zt/risk-score/enter</code></td></tr>
+    <tr><td>policy</td><td><code>SITE_zt_owner_low_risk</code> · allow</td></tr>
+    <tr><td>include</td><td>site owner identities</td></tr>
+    <tr><td>exclude</td><td>user risk score in <code>high</code>, <code>medium</code></td></tr>
+    <tr><td>dashboard</td><td>team &amp; resources → users → risk score · access controls → policies</td></tr>
+  </table>
+
+  <h2># how it works</h2>
+  <pre class="ascii">{`
+  gateway · access · dlp logs ──▶ risk behaviors (each with a level)
+                                        │
+                                        ▼
+                              user risk level: low / medium / high
+                                        │
+  access policy: owner AND NOT (risk in medium, high)
+                    ├─ low / unscored ──▶ app
+                    └─ medium / high  ──▶ denied until an admin resets the score
+  `}</pre>
+
+  <h2># why this matters</h2>
+  <ul class="plain">
+    <li>continuous signal instead of a point-in-time login check.</li>
+    <li>admins can reset a user's score after investigating, which restores access without editing policy.</li>
+    <li>third-party signals (crowdstrike, sentinelone) can feed the same score.</li>
+  </ul>
+
+  <h2># docs</h2>
+  <ul class="plain">
+    <li><a href="https://developers.cloudflare.com/cloudflare-one/team-and-resources/users/risk-score/" rel="noopener">user risk score</a></li>
+  </ul>
+  <style>.ascii { background:#0d0d0d; padding:1rem; overflow-x:auto; color:#888; font-size:.85rem; line-height:1.2; }</style>
+</Layout>

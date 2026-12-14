@@ -1,0 +1,61 @@
+---
+import Layout from '../../../layouts/Layout.astro';
+---
+<Layout title="mcp-access · rhocfsandbox" active="zt">
+  <h1><span class="prompt">demo: access for ai (mcp server)</span></h1>
+  <p class="dim">
+    remote mcp servers give ai agents tools, and tools are an attack surface.
+    access can sit in front of an mcp server and act as its oauth
+    authorization server: the mcp client discovers the login, the user signs in
+    through your idp, access policies decide, and the server only ever sees
+    requests carrying an access token. this server exposes three read-only tools.
+  </p>
+
+  <h2># try it</h2>
+  <pre><code>{`# no token: 401 plus oauth discovery metadata, which mcp clients follow automatically
+curl -si -X POST https://zt-mcp.rhocfsandbox.com/mcp \\
+  -H "content-type: application/json" \\
+  -d '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{}}' | head -5
+
+curl -s https://zt-mcp.rhocfsandbox.com/.well-known/oauth-protected-resource`}</code></pre>
+  <p class="dim">add <code>https://zt-mcp.rhocfsandbox.com/mcp</code> as a remote mcp server in any client that supports oauth (claude, cursor, the mcp inspector). you'll get the access login; only the site owner gets the tools.</p>
+
+  <h2># the tools</h2>
+  <table class="kv">
+    <tr><td><code>whoami</code></td><td>returns the identity access attached to the session</td></tr>
+    <tr><td><code>resolve_via_gateway</code></td><td>resolves a hostname through the demo gateway dns location and 1.1.1.1</td></tr>
+    <tr><td><code>list_zt_demos</code></td><td>lists the demo areas on /zt</td></tr>
+  </table>
+
+  <h2># what's the config</h2>
+  <table class="kv">
+    <tr><td>mcp server</td><td>worker <code>site-zt-mcp</code> on <code>zt-mcp.rhocfsandbox.com/mcp</code> · streamable http, json responses</td></tr>
+    <tr><td>access application</td><td><code>SITE_zt_mcp_server</code> · self-hosted · managed oauth on (dynamic client registration on)</td></tr>
+    <tr><td>policy</td><td><code>SITE_zt_owner_allow</code> · okta, one-time pin</td></tr>
+    <tr><td>dashboard</td><td>access controls → applications → (app) → advanced settings → managed oauth · access controls → ai controls</td></tr>
+  </table>
+
+  <h2># how it works</h2>
+  <pre class="ascii">{`
+  mcp client ──POST /mcp──▶ access ──401 + resource metadata──▶ client
+       │ dynamic client registration + oauth (pkce)
+       ▼
+  access login ──idp + policy──▶ access token
+       │
+  mcp client ──POST /mcp (bearer)──▶ access ──▶ worker (tools/list, tools/call)
+  `}</pre>
+
+  <h2># why this matters</h2>
+  <ul class="plain">
+    <li>agents get the same identity, mfa, and posture rules as people. no static api keys in agent configs.</li>
+    <li>mcp server portals can bundle several servers behind one url with per-tool controls.</li>
+    <li>every tool call is an authenticated, logged access request.</li>
+  </ul>
+
+  <h2># docs</h2>
+  <ul class="plain">
+    <li><a href="https://developers.cloudflare.com/cloudflare-one/access-controls/applications/http-apps/managed-oauth/" rel="noopener">managed oauth for access applications</a></li>
+    <li><a href="https://developers.cloudflare.com/cloudflare-one/access-controls/ai-controls/" rel="noopener">ai controls (mcp portals)</a></li>
+  </ul>
+  <style>.ascii { background:#0d0d0d; padding:1rem; overflow-x:auto; color:#888; font-size:.85rem; line-height:1.2; }</style>
+</Layout>
