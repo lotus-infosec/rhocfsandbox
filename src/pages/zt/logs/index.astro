@@ -11,26 +11,29 @@ import { ZT_LOGS } from '../../../data/zt';
     feed below is that table. run a lookup on
     <a href="/zt/dns-policies/">/zt/dns-policies</a> or
     <a href="/zt/internal-dns/">/zt/internal-dns</a>, wait about a minute,
-    and watch your query show up with the policy that matched it.
+    and watch your query show up with gateway's decision.
   </p>
 
   <h2># live feed</h2>
   <div class="btn-row"><button class="demo" id="refresh">refresh</button></div>
-  <div style="overflow-x:auto"><table class="kv" id="feed"><tr><td class="dim">loading…</td></tr></table></div>
-  <p class="dim">fields: time, query, type, resolver decision, matched policy, answers. no user, device, or source ip fields are pushed.</p>
+  <div class="feed-wrap"><table class="feed" id="feed"><tr><td class="dim">loading…</td></tr></table></div>
 
-  <h2># what can never show up here</h2>
-  <ul class="plain">
-    <li><strong>hostnames:</strong> only a fixed allowlist of demo names (the test-category domains, example.net, the search engines, zt-override, and the three corp.rhocfsandbox.internal names). anything else is dropped by the logpush filter, again by the worker on ingest, and again when this page reads the table.</li>
-    <li><strong>policy names:</strong> only <code>SITE_</code> rules are named. if any other rule matches a demo query, it shows as "non-site policy, name hidden".</li>
-    <li><strong>other locations and devices:</strong> the job only exports the demo dns location.</li>
-  </ul>
+  <h2># what can show up here (and nothing else)</h2>
+  <p class="dim">every value on this page comes from a fixed list written into the worker's code. free-form text from the logs never gets stored.</p>
+  <table class="kv">
+    <tr><td>time</td><td>re-parsed as a date and re-written by the worker</td></tr>
+    <tr><td>query</td><td>one of 15 demo hostnames (test-category domains, example.net, the search engines, zt-override, the three corp.rhocfsandbox.internal names). any other hostname drops the whole line.</td></tr>
+    <tr><td>type</td><td>a, aaaa, cname, https, txt, mx, ns, or "other"</td></tr>
+    <tr><td>decision</td><td>one of gateway's documented resolver decisions, or "other"</td></tr>
+    <tr><td>answers</td><td>known demo answers by name (blocked, override, internal, safesearch). every other ip is only counted: "public answer (n records)"</td></tr>
+    <tr><td>never exported</td><td>policy names, categories, users, devices, source ips, other locations. logpush doesn't send them, so they can't be stored.</td></tr>
+  </table>
 
   <h2># what's the config</h2>
   <table class="kv">
     <tr><td>logpush job</td><td><code>site-zt-gateway-dns-demo</code> · dataset <code>gateway_dns</code> · ndjson · batches every ~30s</td></tr>
     <tr><td>filter</td><td><code>{`Location == "SITE_zt_doh_demo" AND QueryName in [<demo allowlist>]`}</code></td></tr>
-    <tr><td>fields</td><td>Datetime, QueryName, QueryTypeName, ResolverDecision, PolicyName, ResolverPolicyName, QueryCategoryNames, ResolvedIPs, RCode, Location</td></tr>
+    <tr><td>fields</td><td>Datetime, QueryName, QueryTypeName, ResolverDecision, ResolvedIPs, Location</td></tr>
     <tr><td>destination</td><td>https endpoint on worker <code>site-zt-logs</code> · shared secret sent as a header</td></tr>
     <tr><td>storage</td><td>d1 database <code>SITE_zt_logs_db</code> · last 500 rows kept</td></tr>
     <tr><td>dashboard</td><td>insights → logs → manage logpush</td></tr>
@@ -62,23 +65,29 @@ import { ZT_LOGS } from '../../../data/zt';
   <script define:vars={{ ZT_LOGS }}>
     const t = document.getElementById('feed');
     const cell = (tag, txt, cls) => { const c = document.createElement(tag); c.textContent = txt; if (cls) c.className = cls; return c; };
+    const color = (d) => (/^blocked/.test(d) ? 'red' : /^override/.test(d) ? 'yellow' : /^allowed/.test(d) ? 'green' : 'mute');
     async function load() {
       try {
         const d = await (await fetch(ZT_LOGS + '/recent', { cache: 'no-store' })).json();
         t.innerHTML = '';
         const h = document.createElement('tr');
-        ['time', 'query', 'type', 'decision', 'policy', 'answers'].forEach((x) => h.appendChild(cell('td', x, 'mute')));
+        ['time (utc)', 'query', 'type', 'decision', 'answers'].forEach((x) => h.appendChild(cell('th', x)));
         t.appendChild(h);
-        if (!d.events.length) { const r = document.createElement('tr'); r.appendChild(cell('td', 'no events yet. run a lookup and check back in a minute.', 'dim')); t.appendChild(r); }
+        if (!d.events.length) { const r = document.createElement('tr'); const c = cell('td', 'no events yet. run a lookup and check back in a minute.', 'dim'); c.colSpan = 5; r.appendChild(c); t.appendChild(r); }
         for (const e of d.events) {
           const r = document.createElement('tr');
-          const cls = /^blocked/.test(e.decision) ? 'red' : /override/i.test(e.decision) ? 'yellow' : 'green';
-          [e.ts.replace('T', ' ').replace('Z', ''), e.query, e.qtype, e.decision, e.policy || '-', e.answers || '-'].forEach((x, i) => r.appendChild(cell('td', x, i === 3 ? cls : '')));
+          r.appendChild(cell('td', e.ts.replace('T', ' ').replace('Z', ''), 'nowrap'));
+          r.appendChild(cell('td', e.query, 'q'));
+          r.appendChild(cell('td', e.qtype, 'nowrap'));
+          r.appendChild(cell('td', e.decision, 'nowrap ' + color(e.decision)));
+          const ans = cell('td', '', 'ans');
+          String(e.answers || '-').split(', ').forEach((a) => ans.appendChild(cell('div', a)));
+          r.appendChild(ans);
           t.appendChild(r);
         }
       } catch (e) { t.innerHTML = ''; const r = document.createElement('tr'); r.appendChild(cell('td', 'failed: ' + e.message, 'red')); t.appendChild(r); }
     }
     document.getElementById('refresh').addEventListener('click', load); load();
   </script>
-  <style>.ascii { background:#0d0d0d; padding:1rem; overflow-x:auto; color:#888; font-size:.85rem; line-height:1.2; } #feed td { font-size:.8rem; white-space:nowrap; }</style>
+  <style>.ascii { background:#0d0d0d; padding:1rem; overflow-x:auto; color:#888; font-size:.85rem; line-height:1.2; }  .feed-wrap { overflow-x:auto; } .feed { width:100%; border-collapse:collapse; font-size:.8rem; } .feed th { text-align:left; color:var(--fg-mute); font-weight:normal; border-bottom:1px solid var(--border); padding:.3rem .5rem; } .feed td { border-bottom:1px solid var(--border); padding:.3rem .5rem; vertical-align:top; } .feed .nowrap { white-space:nowrap; } .feed .q { word-break:break-all; min-width:12rem; } .feed .ans div { white-space:nowrap; }</style>
 </Layout>
