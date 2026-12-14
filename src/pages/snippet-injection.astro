@@ -1,0 +1,71 @@
+---
+import Layout from '../layouts/Layout.astro';
+---
+<Layout title="snippet-injection · rhocfsandbox" active="demos">
+  <h1><span class="prompt">demo: html rewrite with snippets</span></h1>
+  <p class="dim">
+    see the orange banner at the top of this page? it isn't in the html this site deploys. a
+    cloudflare snippet (a small piece of javascript that runs in the request path) fetches the page
+    and inserts the banner with <code>HTMLRewriter</code> before it reaches you.
+  </p>
+
+  <h2># compare edge vs origin</h2>
+  <p class="dim">the snippet rule skips requests with <code>?nosnippet</code>, so you can see the untouched html side by side.</p>
+  <div class="btn-row">
+    <button class="demo" id="go">fetch both and compare</button>
+    <a class="demo warn" href="/snippet-injection/?nosnippet=1">view this page without the snippet</a>
+  </div>
+  <div class="log-out" id="out"><span class="dim">click the button…</span></div>
+
+  <h2># try from your terminal</h2>
+  <pre><code>{`curl -s  "https://rhocfsandbox.com/snippet-injection/" | grep -c snippet-banner     # 1
+curl -s  "https://rhocfsandbox.com/snippet-injection/?nosnippet=1" | grep -c snippet-banner   # 0
+curl -sI "https://rhocfsandbox.com/snippet-injection/" | grep -i x-snippet`}</code></pre>
+
+  <h2># what's the config</h2>
+  <table class="kv">
+    <tr><td>dashboard</td><td>rules → snippets</td></tr>
+    <tr><td>snippet</td><td><code>site_snippet_banner</code> (snippet names are lowercase + underscores only)</td></tr>
+    <tr><td>rule</td><td><code>{`starts_with(http.request.uri.path, "/snippet-injection") and not http.request.uri.query contains "nosnippet"`}</code></td></tr>
+    <tr><td>adds</td><td>banner <code>&lt;div id="snippet-banner"&gt;</code> + response header <code>x-snippet</code></td></tr>
+  </table>
+
+  <h2># the snippet</h2>
+  <pre><code>{`export default {
+  async fetch(request) {
+    const res = await fetch(request);
+    if (!(res.headers.get('content-type') || '').includes('text/html')) return res;
+    const out = new HTMLRewriter()
+      .on('body', { element(el) { el.prepend('<div id="snippet-banner">…</div>', { html: true }); } })
+      .transform(res);
+    const r = new Response(out.body, out);
+    r.headers.set('x-snippet', 'site_snippet_banner');
+    return r;
+  },
+};`}</code></pre>
+
+  <h2># snippets vs workers vs rules</h2>
+  <table class="kv">
+    <tr><td>rules</td><td>declarative: headers, redirects, url rewrites, settings. no code.</td></tr>
+    <tr><td>snippets</td><td>small js for the cases rules can't express: html rewrite, a/b cookie split, custom headers from logic. included in pro and above, tight cpu/size limits, no bindings.</td></tr>
+    <tr><td>workers</td><td>full apps: storage bindings (kv, d1, r2, durable objects), longer cpu, cron, queues.</td></tr>
+  </table>
+
+  <script>
+    const out = document.getElementById('out');
+    document.getElementById('go').addEventListener('click', async () => {
+      out.innerHTML = '<span class="dim">fetching…</span>';
+      try {
+        const [a, b] = await Promise.all([
+          fetch('/snippet-injection/?r=' + Math.random(), { cache: 'no-store' }),
+          fetch('/snippet-injection/?nosnippet=1&r=' + Math.random(), { cache: 'no-store' }),
+        ]);
+        const [ha, hb] = [await a.text(), await b.text()];
+        const has = (h) => h.includes('id="snippet-banner"');
+        out.innerHTML =
+          `<div class="line ${has(ha) ? 'ok' : 'err'}">through the snippet: banner ${has(ha) ? 'present' : 'missing'} · x-snippet=${a.headers.get('x-snippet') ?? '(none)'}</div>` +
+          `<div class="line ${has(hb) ? 'err' : 'ok'}">?nosnippet (origin html): banner ${has(hb) ? 'present' : 'absent'} · x-snippet=${b.headers.get('x-snippet') ?? '(none)'}</div>`;
+      } catch (e) { out.innerHTML = `<div class="line err">${e.message}</div>`; }
+    });
+  </script>
+</Layout>

@@ -1,0 +1,49 @@
+---
+import Layout from '../layouts/Layout.astro';
+const charts = [
+  { id: 'TrafficTrendsXY', title: 'global internet traffic trends (7 days)' },
+  { id: 'BotHumanXY', title: 'bot vs human http traffic (7 days)' },
+  { id: 'AiBotTrafficXY', title: 'ai crawler traffic (7 days)' },
+  { id: 'PostQuantumAdoptionXY', title: 'post-quantum encryption adoption (7 days)' },
+  { id: 'DnssecValidationXY', title: 'dnssec validation on 1.1.1.1 (7 days)' },
+];
+---
+<Layout title="radar · rhocfsandbox" active="demos">
+  <h1><span class="prompt">demo: cloudflare radar</span></h1>
+  <p class="dim">
+    cloudflare radar publishes what cloudflare's network sees across the internet: traffic trends,
+    attacks, bots, ai crawlers, outages, routing, dns, and adoption of protocols like http/3 and
+    post-quantum tls. every chart on radar can be embedded. the ones below are live iframes, no
+    backend on this site.
+  </p>
+
+  {charts.map((c) => (
+    <>
+      <h2># {c.title}</h2>
+      <div class="radar-frame">
+        <iframe src={`https://radar.cloudflare.com/embed/${c.id}?dateRange=7d`} title={c.title} loading="lazy" frameborder="0"></iframe>
+      </div>
+    </>
+  ))}
+
+  <h2># radar tour (talking points)</h2>
+  <table class="kv">
+    <tr><td>traffic</td><td>radar.cloudflare.com/traffic: per-country and per-asn trends, http vs dns, mobile vs desktop</td></tr>
+    <tr><td>security</td><td>radar.cloudflare.com/security: layer 3/4 and layer 7 attack trends, top attacked industries</td></tr>
+    <tr><td>ai insights</td><td>radar.cloudflare.com/ai-insights: crawler volume by bot, crawl-to-refer ratios</td></tr>
+    <tr><td>outages</td><td>radar.cloudflare.com/outage-center: verified internet disruptions with cause</td></tr>
+    <tr><td>routing</td><td>radar.cloudflare.com/routing: bgp hijacks, route leaks, rpki coverage</td></tr>
+    <tr><td>url scanner</td><td>radar.cloudflare.com/scan: scan any url and see what it loads</td></tr>
+    <tr><td>api</td><td>everything is also available through the radar api (free token) for your own dashboards</td></tr>
+  </table>
+
+  <h2># how to embed</h2>
+  <p class="dim">on any radar chart: share icon → choose real time or fixed time → copy code. paste the iframe into your page.</p>
+  <pre><code>{`<iframe src="https://radar.cloudflare.com/embed/TrafficTrendsXY?dateRange=7d"
+        width="100%" height="420" frameborder="0"></iframe>`}</code></pre>
+
+  <style>
+    .radar-frame { border: 1px solid var(--border); border-radius: 4px; overflow: hidden; background: #fff; }
+    .radar-frame iframe { width: 100%; height: 420px; display: block; }
+  </style>
+</Layout>

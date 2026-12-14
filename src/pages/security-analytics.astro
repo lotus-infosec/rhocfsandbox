@@ -1,0 +1,52 @@
+---
+import Layout from '../layouts/Layout.astro';
+---
+<Layout title="security-analytics · rhocfsandbox" active="demos">
+  <h1><span class="prompt">explainer: security analytics + security events</span></h1>
+  <p class="dim">
+    every demo on this site that blocks, challenges, or rate-limits a request leaves an event behind.
+    security analytics shows all traffic (mitigated or not) with attack and bot scores on top;
+    security events shows only what a rule acted on. this page lists which demos feed which view and
+    how to filter for them.
+  </p>
+
+  <h2># generate events first</h2>
+  <div class="btn-row">
+    <a class="demo danger" href="/waf-block-me?trigger=please">waf custom block</a>
+    <a class="demo" href="/waf-owasp/">owasp xss / sqli</a>
+    <a class="demo" href="/waf-ratelimit/">rate limit</a>
+    <a class="demo" href="/ai-scrapers/">ai scraper block</a>
+    <a class="demo" href="/waf-challenges/">challenges</a>
+  </div>
+
+  <h2># where each demo shows up</h2>
+  <table class="kv">
+    <tr><td><code>SITE_waf_block_me</code></td><td>events → service: custom rules · action: block</td></tr>
+    <tr><td>owasp / managed</td><td>events → service: managed rules · rule id + owasp score</td></tr>
+    <tr><td><code>SITE_ratelimit_hammer</code></td><td>events → service: rate limiting rules</td></tr>
+    <tr><td><code>SITE_ai_scraper_block</code></td><td>events → custom rules · user agent gptbot / claudebot</td></tr>
+    <tr><td>challenges</td><td>events → action: managed challenge / interactive challenge, with solve rate</td></tr>
+    <tr><td>sensitive data</td><td>events → service: sensitive data detection (log vs block)</td></tr>
+  </table>
+
+  <h2># dashboard tour</h2>
+  <table class="kv">
+    <tr><td>security analytics</td><td>zone → security → analytics. all requests; filter by attack score, bot score, waf ml score, ja3/ja4, path. once a filter isolates the bad traffic, create a custom rule straight from it</td></tr>
+    <tr><td>security events</td><td>zone → security → events. only mitigated requests; group by rule, action, country, ip, path</td></tr>
+    <tr><td>sampled logs</td><td>expand any event: ray id, matched rule, request headers, which field matched</td></tr>
+    <tr><td>api</td><td>graphql <code>firewallEventsAdaptive</code> / <code>httpRequestsAdaptiveGroups</code> for your own dashboards</td></tr>
+  </table>
+
+  <h2># look up your own request</h2>
+  <p class="dim">every blocked response on this site includes a <code>cf-ray</code> header. search for that ray id in security events to see exactly which rule matched.</p>
+  <pre><code>{`curl -sI "https://rhocfsandbox.com/waf-block-me?trigger=please" | grep -iE "^HTTP|cf-ray"
+# HTTP/2 403
+# cf-ray: 8f...-ORD   ← paste into security → events → filter: ray id`}</code></pre>
+
+  <h2># talking points</h2>
+  <p class="dim">
+    start in analytics (everything), not events (only what's already caught). find the attack-score
+    or bot-score slice that isn't mitigated yet, then turn that filter into a custom rule to close the gap. that's
+    the loop: observe → filter → rule → verify in events.
+  </p>
+</Layout>

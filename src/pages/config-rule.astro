@@ -1,0 +1,59 @@
+---
+import Layout from '../layouts/Layout.astro';
+---
+<Layout title="config-rule · rhocfsandbox" active="demos">
+  <h1><span class="prompt">demo: configuration rule (per-path setting override)</span></h1>
+  <p class="dim">
+    email obfuscation is on for this whole zone: cloudflare rewrites email addresses in html so
+    scrapers can't harvest them. a configuration rule turns it off for one path only. the two probe
+    urls below run the exact same function and return the exact same html. the difference you see
+    is added at the edge.
+  </p>
+
+  <div class="btn-row">
+    <button class="demo" id="go">fetch both probes (raw html)</button>
+  </div>
+  <div class="log-out" id="out"><span class="dim">click the button…</span></div>
+
+  <h2># try from your terminal</h2>
+  <pre><code>{`curl -s "https://rhocfsandbox.com/api/config-probe/on"  | grep -o 'email-protection\\|demo@rhocfsandbox.com' | sort -u
+# email-protection         (zone default: obfuscated)
+
+curl -s "https://rhocfsandbox.com/api/config-probe/off" | grep -o 'email-protection\\|demo@rhocfsandbox.com' | sort -u
+# demo@rhocfsandbox.com    (config rule: obfuscation off)`}</code></pre>
+
+  <h2># what's the rule</h2>
+  <table class="kv">
+    <tr><td>dashboard</td><td>rules → overview → configuration rules</td></tr>
+    <tr><td>rule name</td><td><code>SITE_config_email_obfuscation_off</code></td></tr>
+    <tr><td>expression</td><td><code>http.request.uri.path eq "/api/config-probe/off"</code></td></tr>
+    <tr><td>action</td><td>set configuration · email obfuscation = off</td></tr>
+    <tr><td>zone default</td><td>scrape shield → email address obfuscation = on</td></tr>
+  </table>
+
+  <h2># why this matters</h2>
+  <p class="dim">
+    zone settings are global. configuration rules let you change them for one path, hostname, or
+    request type: turn off rocket loader on a checkout page, raise the security level on
+    <code>/admin</code>, disable email obfuscation on an api that must return addresses verbatim,
+    or change the ssl mode for one hostname.
+  </p>
+
+  <script>
+    const out = document.getElementById('out');
+    const show = (s) => s.replace(/</g, '&lt;');
+    document.getElementById('go').addEventListener('click', async () => {
+      out.innerHTML = '<span class="dim">fetching…</span>';
+      try {
+        const rows = [];
+        for (const m of ['on', 'off']) {
+          const html = await (await fetch('/api/config-probe/' + m, { cache: 'no-store' })).text();
+          const line = (html.match(/<p>contact:.*<\/p>/s) || [html])[0].replace(/\s+/g, ' ');
+          const obf = html.includes('email-protection');
+          rows.push(`<div class="line ${obf ? 'warn' : 'ok'}">/api/config-probe/${m}: ${obf ? 'obfuscated by the edge' : 'address left as-is'}</div><div class="line dim">${show(line).slice(0, 260)}</div>`);
+        }
+        out.innerHTML = rows.join('');
+      } catch (e) { out.innerHTML = `<div class="line err">${e.message}</div>`; }
+    });
+  </script>
+</Layout>

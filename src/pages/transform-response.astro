@@ -1,0 +1,51 @@
+---
+import Layout from '../layouts/Layout.astro';
+---
+<Layout title="transform-response · rhocfsandbox" active="demos">
+  <h1><span class="prompt">demo: response header transform rule</span></h1>
+  <p class="dim">
+    this page and <code>/api/transform-response</code> come back with an <code>x-served-by</code>
+    header that the origin never sets. a cloudflare response header transform rule adds it on the
+    way out. open devtools → network on this page to see it, or use the button.
+  </p>
+
+  <div class="btn-row">
+    <button class="demo" id="go">fetch and show response headers</button>
+  </div>
+  <div class="log-out" id="out"><span class="dim">click the button…</span></div>
+
+  <h2># try from your terminal</h2>
+  <pre><code>{`curl -sI "https://rhocfsandbox.com/api/transform-response" | grep -i x-served-by
+# x-served-by: cloudflare-transform-rule
+
+curl -sI "https://rhocfsandbox.com/whoami/" | grep -i x-served-by
+# (nothing: the rule only matches this demo's paths)`}</code></pre>
+
+  <h2># what's the rule</h2>
+  <table class="kv">
+    <tr><td>dashboard</td><td>rules → overview → response header transform rules</td></tr>
+    <tr><td>rule name</td><td><code>SITE_transform_resp_header</code></td></tr>
+    <tr><td>expression</td><td><code>starts_with(http.request.uri.path, "/transform-response") or http.request.uri.path eq "/api/transform-response"</code></td></tr>
+    <tr><td>action</td><td>set static header <code>x-served-by: cloudflare-transform-rule</code></td></tr>
+  </table>
+
+  <h2># why this matters</h2>
+  <p class="dim">
+    add security headers (hsts, csp, permissions-policy) across every app without touching code,
+    remove headers that leak stack details (<code>x-powered-by</code>, <code>server</code>), or tag
+    responses for debugging. it applies to cached and uncached responses alike.
+  </p>
+
+  <script>
+    const out = document.getElementById('out');
+    document.getElementById('go').addEventListener('click', async () => {
+      out.innerHTML = '<span class="dim">fetching…</span>';
+      try {
+        const res = await fetch('/api/transform-response', { cache: 'no-store' });
+        const v = res.headers.get('x-served-by');
+        const j = await res.json();
+        out.innerHTML = `<div class="line ${v ? 'ok' : 'err'}">x-served-by: ${v ?? '(missing)'}</div><div class="line dim">function body says sets_x_served_by = ${j.sets_x_served_by}</div>`;
+      } catch (e) { out.innerHTML = `<div class="line err">${e.message}</div>`; }
+    });
+  </script>
+</Layout>

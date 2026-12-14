@@ -1,0 +1,16 @@
+---
+import Layout from '../layouts/Layout.astro';
+---
+<Layout title="redirect-new · rhocfsandbox" active="demos">
+  <h1><span class="prompt">you were redirected</span></h1>
+  <p class="dim">
+    if you came from <code>/redirect-old</code>, cloudflare answered that request with a 301 at the
+    edge and sent you here. any query string you had is preserved:
+  </p>
+  <div class="log-out" id="out"><span class="dim">…</span></div>
+  <div class="btn-row"><a class="demo" href="/redirects/">back to the redirects demo</a></div>
+  <script>
+    const q = location.search || '(none)';
+    document.getElementById('out').innerHTML = `<div class="line ok">query string: ${q.replace(/</g, '&lt;')}</div>`;
+  </script>
+</Layout>

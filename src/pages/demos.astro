@@ -106,6 +106,46 @@ import Layout from '../layouts/Layout.astro';
     </a>
   </div>
 
+  <h2># rules: transform / redirect / snippets / config</h2>
+  <div class="grid">
+    <a href="/transform-header/" class="card">
+      <h3>request header transform <span class="badge live">live</span></h3>
+      <p class="dim">a transform rule adds a header the origin never sets. the function echoes it back.</p>
+    </a>
+    <a href="/transform-response/" class="card">
+      <h3>response header transform <span class="badge live">live</span></h3>
+      <p class="dim"><code>x-served-by</code> added on the way out. see it in devtools or with curl -I.</p>
+    </a>
+    <a href="/redirects/" class="card">
+      <h3>redirect rules <span class="badge live">live</span></h3>
+      <p class="dim">static 301 (<code>/redirect-old</code>) and dynamic 302 (<code>/go/*</code> → developer docs), both answered at the edge.</p>
+    </a>
+    <a href="/snippet-injection/" class="card">
+      <h3>snippets: html rewrite <span class="badge live">live</span></h3>
+      <p class="dim">a snippet injects a banner with htmlrewriter. compare edge vs origin html side by side.</p>
+    </a>
+    <a href="/config-rule/" class="card">
+      <h3>configuration rule <span class="badge live">live</span></h3>
+      <p class="dim">email obfuscation on zone-wide, off for one path. same function, different raw html.</p>
+    </a>
+  </div>
+
+  <h2># dns</h2>
+  <div class="grid">
+    <a href="/dnssec/" class="card">
+      <h3>dnssec <span class="badge live">live</span></h3>
+      <p class="dim">signed zone. check the ad flag, rrsig, and ds chain live from your browser, plus a broken zone for contrast.</p>
+    </a>
+    <a href="/dns-analytics/" class="card">
+      <h3>dns analytics <span class="badge live">live</span></h3>
+      <p class="dim">generate lookups, then tour the authoritative dns analytics and the graphql query behind them.</p>
+    </a>
+    <a href="/dns-firewall/" class="card">
+      <h3>dns firewall <span class="badge live">live</span></h3>
+      <p class="dim">cloudflare in front of nameservers you run yourself. how it works and when to use it.</p>
+    </a>
+  </div>
+
   <h2># developer platform</h2>
   <div class="grid">
     <a href="/counter/" class="card">
@@ -166,38 +206,6 @@ import Layout from '../layouts/Layout.astro';
     </a>
   </div>
 
-  <h2># developer platform</h2>
-  <div class="grid">
-    <div class="card">
-      <h3>workers ai inference <span class="badge info">coming soon</span></h3>
-      <p class="dim">a small worker calling workers ai to demo llm inference running at the edge.</p>
-    </div>
-    <div class="card">
-      <h3>d1 + kv sample <span class="badge info">coming soon</span></h3>
-      <p class="dim">a route backed by d1 and kv to show how storage primitives look from the pages / worker side.</p>
-    </div>
-    <div class="card">
-      <h3>durable objects counter <span class="badge info">coming soon</span></h3>
-      <p class="dim">a classic stateful counter demo to make durable objects feel concrete.</p>
-    </div>
-    <div class="card">
-      <h3>queues + workflows <span class="badge info">coming soon</span></h3>
-      <p class="dim">a small pipeline demonstrating how to fan work out over queues and coordinate multi-step jobs with workflows.</p>
-    </div>
-  </div>
-
-  <h2># ai</h2>
-  <div class="grid">
-    <div class="card">
-      <h3>ai gateway proxy <span class="badge info">coming soon</span></h3>
-      <p class="dim">a route that proxies through ai gateway to demonstrate caching, analytics, and guardrails on outbound ai calls.</p>
-    </div>
-    <div class="card">
-      <h3>vectorize search <span class="badge info">coming soon</span></h3>
-      <p class="dim">a tiny semantic-search endpoint backed by vectorize + workers ai embeddings.</p>
-    </div>
-  </div>
-
   <h2># network services / magic</h2>
   <div class="grid">
     <a href="/zt/cf-wan/" class="card">
@@ -210,15 +218,23 @@ import Layout from '../layouts/Layout.astro';
     </a>
   </div>
 
-  <h2># observability</h2>
+  <h2># observability + insights</h2>
   <div class="grid">
-    <div class="card">
-      <h3>dex synthetic target <span class="badge info">coming soon</span></h3>
-      <p class="dim">a lightweight, dependable endpoint intended to be used as a target for digital experience monitoring tests.</p>
-    </div>
-    <div class="card">
-      <h3>logs / analytics demo <span class="badge info">coming soon</span></h3>
-      <p class="dim">a route paired with logpush / analytics engine samples so you can see the full observability picture.</p>
-    </div>
+    <a href="/security-analytics/" class="card">
+      <h3>security analytics tour <span class="badge live">live</span></h3>
+      <p class="dim">which demo on this site lands where in security analytics and events, and how to find your own ray id.</p>
+    </a>
+    <a href="/zt/logs/" class="card">
+      <h3>logpush live feed <span class="badge live">live</span></h3>
+      <p class="dim">gateway dns logs pushed to a worker + d1. run a lookup and watch it show up.</p>
+    </a>
+    <a href="/zt/dex/" class="card">
+      <h3>dex synthetic tests <span class="badge live">live</span></h3>
+      <p class="dim">http + traceroute tests against this site from enrolled devices.</p>
+    </a>
+    <a href="/radar/" class="card">
+      <h3>cloudflare radar <span class="badge live">live</span></h3>
+      <p class="dim">live radar charts embedded on the page: traffic, bots, ai crawlers, post-quantum, dnssec.</p>
+    </a>
   </div>
 </Layout>
