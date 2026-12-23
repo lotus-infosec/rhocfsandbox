@@ -196,6 +196,14 @@ const rule = `{
     already have a session, and "just open the vault" walks straight in:
     that's the point, verified humans don't get friction.
   </p>
+  <p class="dim small">
+    <b>watch it fail:</b> in a private window, open devtools, press
+    <code>cmd+shift+p</code> (<code>ctrl+shift+p</code> on windows/linux), run
+    <b>disable javascript</b>, then open the vault. you'll be stuck on "just a
+    moment..." with "enable javascript and cookies to continue", the same
+    dead end every scraper hits. run <b>enable javascript</b> and reload to
+    get through.
+  </p>
 
   <h3>from your terminal</h3>
   <pre><code>{`# a script with no session hits the interstitial and never gets the content
