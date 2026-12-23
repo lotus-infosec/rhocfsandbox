@@ -6,6 +6,11 @@
 
 export const onRequestPost: PagesFunction = async () => {
   const h = new Headers({ 'content-type': 'application/json', 'cache-control': 'no-store' });
-  h.append('set-cookie', 'cf_clearance=; Domain=rhocfsandbox.com; Path=/; Max-Age=0; Secure; HttpOnly; SameSite=None');
+  // cloudflare sets cf_clearance as a partitioned (CHIPS) cookie, which can only
+  // be deleted by a Set-Cookie that also says Partitioned. the second header
+  // covers browsers that don't partition.
+  const base = 'cf_clearance=; Domain=rhocfsandbox.com; Path=/; Max-Age=0; Secure; HttpOnly; SameSite=None';
+  h.append('set-cookie', `${base}; Partitioned`);
+  h.append('set-cookie', base);
   return new Response(JSON.stringify({ ok: true, cleared: 'cf_clearance' }), { headers: h });
 };
