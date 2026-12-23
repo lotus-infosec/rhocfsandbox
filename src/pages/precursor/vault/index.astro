@@ -62,12 +62,13 @@ import Layout from '../../../layouts/Layout.astro';
 
     // how did we get here?
     const trip = $('vt-trip');
+    const nav = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined;
     const resetAt = Number(sessionStorage.getItem('precursor-reset-at') || 0);
     sessionStorage.removeItem('precursor-reset-at');
-    const nav = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined;
-    const params = new URLSearchParams(location.search);
-    const cp = params.get('via') === 'interstitial';
-    if (cp) history.replaceState(null, '', location.pathname);
+    // after the interstitial is solved, the browser re-submits the original
+    // url from the interstitial page itself, so the referrer is this same url
+    const here = location.origin + location.pathname;
+    const cp = document.referrer.split('?')[0] === here && nav?.type !== 'reload';
     if (cp && resetAt && Date.now() - resetAt < 60000) {
       const ms = performance.timeOrigin + (nav?.responseEnd ?? performance.now()) - resetAt;
       trip.innerHTML = `<span class="green">you came through the interstitial.</span> you reset your session, got a 403 "just a moment..." page, your browser established a precursor session, and the original request was replayed with <code>cf_clearance</code>. <span class="dim">reset to vault html: ~${(ms / 1000).toFixed(1)}s.</span>`;
