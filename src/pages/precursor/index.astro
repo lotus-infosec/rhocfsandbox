@@ -1,0 +1,358 @@
+---
+import Layout from '../../layouts/Layout.astro';
+const rule = `{
+  "mode": "arm",
+  "show_interstitial": false,
+  "rules": [
+    {
+      "description": "SITE_precursor_vault",
+      "enabled": true,
+      "show_interstitial": true,
+      "expression": "http.request.uri.path wildcard r\\"/precursor/vault*\\" or http.request.uri.path wildcard r\\"/api/precursor/vault*\\""
+    }
+  ]
+}`;
+---
+<Layout title="precursor — rhocfsandbox" active="demos" description="Precursor: continuous, session-based bot detection from client-side behavior. Live interstitial, live instrumentation, and a mouse-physics lab.">
+  <h1><span class="prompt">demo: precursor</span></h1>
+  <p class="dim">
+    most bot checks are a single moment: one challenge, one widget, one score.
+    precursor watches the whole visit. cloudflare injects a small script into
+    every html page, it quietly collects how you interact (pointer, scroll,
+    focus, visibility, keystroke timing), and the edge evaluates that stream
+    across the entire session. a bot can look human for one click. looking
+    human for a whole session is much harder.
+  </p>
+
+  <div class="callout chill">
+    <div><span class="accent">1.</span> it's running on this page right now: see the real script and its heartbeat below.</div>
+    <div><span class="accent">2.</span> play with the mouse lab to see what "human physics" means, then race the bots.</div>
+    <div><span class="accent">3.</span> try to build a bot that fakes it, and see where it breaks.</div>
+    <div><span class="accent">4.</span> walk through a real precursor interstitial into the <a href="/precursor/vault/">vault</a>.</div>
+  </div>
+
+  <!-- ===================================================== 1. live -->
+  <h2># 1. it's already running on this page</h2>
+  <p class="dim">
+    no tag, no sdk, no code change. this site never added a script: cloudflare
+    injected it into the html at the edge. everything in this panel is read
+    from your own browser.
+  </p>
+  <table class="kv">
+    <tr><td>precursor script</td><td id="lv-script"><span class="dim">looking…</span></td></tr>
+    <tr><td>evaluation interval</td><td id="lv-interval"><span class="dim">…</span></td></tr>
+    <tr><td>session</td><td id="lv-session"><span class="dim">…</span></td></tr>
+    <tr><td>heartbeat</td><td id="lv-countdown"><span class="dim">…</span></td></tr>
+    <tr><td>your input streams</td><td id="lv-streams"><span class="dim">…</span></td></tr>
+  </table>
+  <h3>challenge-platform traffic from this tab</h3>
+  <div class="scroll-x">
+    <table class="feed">
+      <thead><tr><th>time</th><th>what</th><th>initiator</th><th>size</th><th>path</th></tr></thead>
+      <tbody id="lv-beats"><tr><td colspan="5" class="dim">waiting for requests…</td></tr></tbody>
+    </table>
+  </div>
+  <p class="dim">
+    the beacons carry the buffered behavior, serialized and compact. keyboard
+    activity is captured as timing and rhythm, never which keys you pressed.
+    the session id stays the same as you move between pages, so a bot can't
+    shed its history by reloading. the counts above are tallied locally by
+    this page for the demo; they aren't sent anywhere by this page.
+  </p>
+  <div class="btn-row">
+    <button class="demo" id="lv-read">read my session (edge view)</button>
+  </div>
+  <div class="log-out" id="lv-out"><span class="dim">what cloudflare's edge saw on your request: bot score, detections, and whether you hold a session cookie.</span></div>
+
+  <!-- ===================================================== 2. sensor -->
+  <h2># 2. live sensor: does your mouse look human?</h2>
+  <p class="dim">
+    a hand on a mouse is a physical system. the wrist pivots, so paths arc. the
+    arm speeds up then brakes. muscles tremble at roughly 8 to 12 hz, so even a
+    steady move wobbles a little. software doesn't have a body: it moves in
+    straight lines or perfect curves, and when it fakes noise, the noise has
+    the wrong shape.
+  </p>
+  <div class="callout info">
+    this lab is a <b>teaching model</b> that runs entirely in your browser. it
+    is not precursor's detection model, it scores nothing on cloudflare's side,
+    and it sends nothing anywhere. it shows the kind of physics precursor's
+    evaluators look at.
+  </div>
+  <div class="lab" id="sensor">
+    <canvas class="lab-canvas"></canvas>
+    <div class="gauge">
+      <div class="gauge-head">
+        <span data-pct class="big mute">--</span>
+        <span data-word class="mute">no signal yet</span>
+      </div>
+      <div class="bar"><div data-bar class="fill"></div></div>
+      <div class="dim small">driver: <span data-driver class="green">you</span> · <span data-note>idle: move inside the box</span></div>
+      <div class="mute small" data-stats></div>
+    </div>
+    <div class="btn-row">
+      <button class="demo" data-bot="">you drive</button>
+      <button class="demo danger" data-bot="basic">let a basic bot drive</button>
+      <button class="demo warn" data-bot="humanized">let a humanized bot drive</button>
+    </div>
+  </div>
+  <details>
+    <summary class="dim">what the gauge measures</summary>
+    <table class="kv">
+      <tr><td>wobble</td><td>sideways acceleration of the path. none at all = machine-smooth. random from point to point (white noise) = added by software. smooth-ish and correlated = a hand.</td></tr>
+      <tr><td>speed variation</td><td>humans accelerate and brake. constant speed is a giveaway.</td></tr>
+      <tr><td>straightness</td><td>a ruler-straight path over a long stretch almost never comes from a wrist.</td></tr>
+    </table>
+  </details>
+
+  <!-- ===================================================== 3. race -->
+  <h2># 3. race the bots</h2>
+  <p class="dim">
+    click the green start dot. an orange target appears and four cursors race
+    you to it: a linear bot, a bezier bot, an "evasive" humanizer bot, and
+    (from round 2) a replay bot that steals one of your own earlier strokes.
+    you will probably lose on speed. watch your score anyway.
+  </p>
+  <div class="lab" id="race">
+    <canvas class="lab-canvas"></canvas>
+    <div class="small" data-status></div>
+    <div class="mute small">round <span data-round>0</span></div>
+    <div class="scroll-x">
+      <table class="feed results">
+        <thead><tr><th>racer</th><th>time</th><th>human</th><th>path eff.</th><th>submoves</th><th>reaction</th><th>click off</th><th>biggest tell</th></tr></thead>
+        <tbody data-results><tr><td colspan="8" class="dim">no rounds yet</td></tr></tbody>
+      </table>
+    </div>
+    <h3>session view: what a whole visit looks like</h3>
+    <div data-session></div>
+  </div>
+
+  <!-- ===================================================== 4. faking -->
+  <h2># 4. "what if a bot just makes its mouse movement look human?"</h2>
+  <p>
+    <b>it can, for a while.</b> look at the evasive bot in the race: one stroke
+    of it can score well. bot developers add curves, random delays, and noise.
+    precursor's answer is that a single gesture was never the unit of
+    judgement. the session is.
+  </p>
+  <p class="dim">
+    build your own bot below. switch on tricks, run eight strokes, and watch
+    two numbers: the single-stroke score (easy to win) and the session verdict
+    (much harder).
+  </p>
+  <div class="lab" id="workshop">
+    <div class="tricks" data-tricks></div>
+    <div class="btn-row">
+      <button class="demo" data-run>run 8 strokes</button>
+      <button class="demo" data-preset="none">no tricks</button>
+      <button class="demo warn" data-preset="evasive">typical humanizer</button>
+      <button class="demo danger" data-preset="everything">everything except replay</button>
+    </div>
+    <canvas class="lab-canvas"></canvas>
+    <div data-out><p class="dim">pick some tricks and run it.</p></div>
+  </div>
+
+  <h3>why faking it doesn't scale</h3>
+  <table class="kv">
+    <tr><td>physics</td><td>human error isn't just noise. wrist arcs, perception delay before a move, physiological tremor, and corrections near the target all have a shape. gaussian noise on a bezier curve has the wrong shape.</td></tr>
+    <tr><td>the session</td><td>precursor data accumulates across the whole visit. a fake that's believable once repeats itself over fifty interactions: the same noise distribution, the same curve family, the same timing.</td></tr>
+    <tr><td>cross-checks</td><td>signals are cross-referenced: pointer activity has to line up with how long the page was actually visible, keystrokes should only happen while a text field has focus. faking one stream means faking all of them, consistently.</td></tr>
+    <tr><td>not just the mouse</td><td>pointer behavior is one input. precursor also checks the browser environment and timing integrity, and it feeds cloudflare's bot management alongside tls fingerprints, ip reputation, and machine learning trained on traffic from across cloudflare's network.</td></tr>
+    <tr><td>replay</td><td>replaying a real human recording passes the physics, but the same recording showing up again and again is a fingerprint of its own (try the replay trick above after playing the race).</td></tr>
+    <tr><td>removing it</td><td>blocking or stripping the precursor script doesn't help: on a page where precursor data should exist, its absence is itself a signal.</td></tr>
+    <tr><td>economics</td><td>the goal isn't "unbeatable", nothing is. the goal is cost: a bot now has to simulate an entire believable session, every time, at scale. that is harder to build, more expensive to run, and far less reliable.</td></tr>
+  </table>
+
+  <!-- ===================================================== 5. interstitial -->
+  <h2># 5. the interstitial, live end to end</h2>
+  <p class="dim">
+    in the background mode, precursor builds session state without
+    interrupting anyone. for paths that matter (checkout, login, signup), an
+    <b>interstitial rule</b> requires a verified session <i>before</i> the
+    request is allowed through. visitors without one get a short precursor
+    interstitial first. this site has precursor armed sitewide with the
+    interstitial off, and one rule that turns it on for the vault:
+  </p>
+  <pre><code>{rule}</code></pre>
+  <p class="dim">
+    the same config in the dashboard: <b>security → settings → precursor</b>
+    (mode, show interstitial, interstitial rules). api: <code>PUT /zones/:zone_id/precursor</code> with <code>Cloudflare-Version: 1.0</code>.
+  </p>
+
+  <h3>try it</h3>
+  <div class="btn-row">
+    <button class="demo danger" id="iv-script">1. request the vault like a script (no cookies)</button>
+    <button class="demo" id="iv-browser">2. request the vault like this browser</button>
+  </div>
+  <div class="log-out" id="iv-out"><span class="dim">step 1 sends the same request a scraper would: no cookies, no session. step 2 sends your browser's cookies.</span></div>
+  <div class="btn-row">
+    <button class="demo warn" id="iv-reset">3. reset my session and walk into the vault</button>
+    <a class="demo" href="/precursor/vault/">just open the vault</a>
+  </div>
+  <p class="dim small">
+    step 3 expires your <code>cf_clearance</code> cookie, then opens the vault
+    so you see the interstitial ("just a moment...") before you're let in.
+    a private window works too. if you've been browsing this site, you
+    already have a session, and "just open the vault" walks straight in:
+    that's the point, verified humans don't get friction.
+  </p>
+
+  <h3>from your terminal</h3>
+  <pre><code>{`# a script with no session hits the interstitial and never gets the content
+curl -sD- https://rhocfsandbox.com/precursor/vault/ -o /tmp/chl.html | grep -Ei '^HTTP|cf-mitigated'
+grep -o "cType: '[^']*'" /tmp/chl.html
+grep -o 'Enable JavaScript and cookies to continue' /tmp/chl.html
+
+# expected
+HTTP/2 403
+cf-mitigated: challenge
+cType: 'precursor_interstitial'
+Enable JavaScript and cookies to continue
+
+# the same page without the rule: no interstitial, just the injected script
+curl -s https://rhocfsandbox.com/precursor/ | grep -o 'challenge-platform/scripts/precursor/main.js'`}</code></pre>
+
+  <h3>what happens on the wire</h3>
+  <table class="kv">
+    <tr><td>1. request</td><td><code>GET /precursor/vault/</code> with no verified session</td></tr>
+    <tr><td>2. interstitial</td><td><code>403</code>, <code>cf-mitigated: challenge</code>, a "just a moment..." page with <code>cType: 'precursor_interstitial'</code>. the request never reaches the origin.</td></tr>
+    <tr><td>3. in your browser</td><td>the page loads its orchestration script from <code>/cdn-cgi/challenge-platform/</code>, collects signals, and posts them back</td></tr>
+    <tr><td>4. session</td><td>cloudflare establishes a precursor session and sets <code>cf_clearance</code>, then the browser re-sends the original request</td></tr>
+    <tr><td>5. through</td><td><code>200</code> from the origin. the precursor script is injected on the vault page too, and keeps evaluating for the rest of the visit</td></tr>
+  </table>
+  <div class="callout warn">
+    <b>be precise about what the interstitial proves.</b> it's a session gate:
+    the client has to run javascript, hold a cookie, and produce a precursor
+    session. that alone stops curl, raw http libraries, and most scrapers,
+    which is most bot traffic by volume. a full automated browser can solve it,
+    the same way it can load any page. that's where the continuous part takes
+    over: the session it just created is evaluated for the rest of the visit.
+  </div>
+
+  <!-- ===================================================== 6. how -->
+  <h2># 6. how cloudflare detects it</h2>
+  <pre><code>{`  your browser    pointer · scroll · focus · visibility · keystroke timing · environment
+       │          injected script buffers events in memory, flushes every i seconds
+       ▼
+  cloudflare edge evaluators decode the payload and cross-reference the streams
+       │          (does pointer activity match visible time? keys only while focused?)
+       ▼
+  session         signals accumulate per session; reloading doesn't reset them
+       │
+       ▼
+  action          monitor: record only
+       │          arm: signals can lower bot score and reduce or invalidate cf_clearance
+       │          interstitial rules: require a verified session on chosen paths
+       │          your waf / bot rules act on cf.bot_management.score as usual
+       ▼
+  visibility      security → analytics → sessions (interstitial outcomes by path)
+                  security events: "precursor interstitial page issued" / "solved"`}</code></pre>
+
+  <h3>the controls</h3>
+  <table class="kv">
+    <tr><td>mode: off</td><td>precursor doesn't run</td></tr>
+    <tr><td>mode: monitor</td><td>collects signals; bot score and clearance don't change. safe way to start.</td></tr>
+    <tr><td>mode: arm</td><td>signals can affect bot score and challenge clearance (this site)</td></tr>
+    <tr><td>show interstitial</td><td>sitewide default: require a verified session before access (on), or build it in the background (off, this site)</td></tr>
+    <tr><td>interstitial rules</td><td>override the default per request: on for <code>/checkout</code>, off for api hostnames, etc. (this site: on for <code>/precursor/vault*</code>)</td></tr>
+  </table>
+
+  <h3>where it fits</h3>
+  <table class="kv">
+    <tr><td>turnstile</td><td>a point-in-time check you embed on a form (login, signup)</td></tr>
+    <tr><td>challenges</td><td>a point-in-time check a waf rule triggers</td></tr>
+    <tr><td>javascript detections</td><td>one-time client-side check per page. precursor supersedes it.</td></tr>
+    <tr><td>precursor</td><td>continuous and session-based, on every html page, plus an optional session gate. complements turnstile and challenges rather than replacing them.</td></tr>
+  </table>
+
+  <h3>practical notes</h3>
+  <ul class="plain">
+    <li>apis: browser <code>fetch</code> to an interstitial path needs <code>credentials: "include"</code>; non-browser clients (mobile backends, server-to-server) should be excluded with an interstitial rule</li>
+    <li>csp: allow <code>/cdn-cgi/challenge-platform/</code> in <code>script-src</code> and <code>connect-src</code>; if you use script nonces, put the nonce in the csp response header and cloudflare applies it to the injected scripts</li>
+    <li>a waf skip rule does not exempt traffic from the interstitial: use an interstitial rule instead</li>
+    <li>native mobile apps don't run the injected script, so they get no precursor signal</li>
+  </ul>
+
+  <h2># references</h2>
+  <ul class="plain">
+    <li><a href="https://developers.cloudflare.com/cloudflare-challenges/precursor/">precursor docs</a></li>
+    <li><a href="https://blog.cloudflare.com/introducing-precursor/">introducing precursor (blog)</a></li>
+    <li><a href="https://developers.cloudflare.com/cloudflare-challenges/concepts/clearance/">cf_clearance and clearance</a></li>
+    <li><a href="/bot-score/">bot score demo</a> · <a href="/turnstile/">turnstile demo</a> · <a href="/security-analytics/">security analytics tour</a></li>
+  </ul>
+
+  <style is:global>
+    .lab { margin: 0.75rem 0 1rem; }
+    .lab-canvas { width: 100%; display: block; border: 1px solid var(--border); border-radius: 6px; cursor: crosshair; background: var(--bg); }
+    .gauge { margin-top: 0.6rem; }
+    .gauge-head { display: flex; align-items: baseline; gap: 0.75rem; }
+    .gauge .big { font-size: 2rem; font-weight: 600; line-height: 1.1; }
+    .bar { height: 8px; background: var(--bg-hover); border-radius: 4px; overflow: hidden; margin: 0.35rem 0; }
+    .bar .fill { height: 100%; width: 0; transition: width 0.2s ease; background: var(--fg-mute); }
+    .bar .fill.green { background: var(--green); }
+    .bar .fill.yellow { background: var(--yellow); }
+    .bar .fill.red { background: var(--red); }
+    .small { font-size: 0.8rem; }
+    .scroll-x { overflow-x: auto; }
+    table.feed { width: 100%; border-collapse: collapse; font-size: 0.8rem; margin: 0.5rem 0; }
+    table.feed th { text-align: left; color: var(--fg-dim); font-weight: 500; border-bottom: 1px solid var(--border); padding: 0.3rem 0.5rem 0.3rem 0; white-space: nowrap; }
+    table.feed td { text-align: left; border-bottom: 1px solid var(--border); padding: 0.3rem 0.5rem 0.3rem 0; vertical-align: top; }
+    table.feed td code { font-size: 0.75rem; }
+    .sess { background: var(--bg-elev); border: 1px solid var(--border); border-radius: 6px; padding: 0.6rem 0.8rem; margin: 0.5rem 0; font-size: 0.85rem; }
+    ul.checks { list-style: none; padding: 0; margin: 0.35rem 0 0; font-size: 0.82rem; }
+    ul.checks li { padding: 0.1rem 0; }
+    ul.checks li.pass .mark { color: var(--green); }
+    ul.checks li.fail .mark { color: var(--red); }
+    ul.checks li.na .mark { color: var(--yellow); }
+    .tricks { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 0.25rem 1rem; margin: 0.5rem 0; }
+    .trick { color: var(--fg); font-size: 0.85rem; cursor: pointer; }
+    .trick input { accent-color: var(--accent); margin-right: 0.35rem; }
+    details { margin: 0.5rem 0 1rem; }
+    details summary { cursor: pointer; }
+  </style>
+
+  <script>
+    import { mountLive, readSession } from '../../lib/precursor-live';
+    import { Streams, mountLiveSensor, mountRace, mountWorkshop, type RaceStore } from '../../lib/precursor-ui';
+
+    const $ = (id: string) => document.getElementById(id) as HTMLElement;
+    const streams = new Streams();
+    mountLive({
+      script: $('lv-script'),
+      interval: $('lv-interval'),
+      session: $('lv-session'),
+      beats: $('lv-beats'),
+      countdown: $('lv-countdown'),
+      streams: $('lv-streams'),
+      streamCounts: () => streams.counts,
+    });
+    $('lv-read').addEventListener('click', () => readSession('/api/precursor/session', $('lv-out')));
+
+    const store: RaceStore = { recordings: [] };
+    mountLiveSensor($('sensor'));
+    mountRace($('race'), store, streams);
+    mountWorkshop($('workshop'), store);
+
+    const out = $('iv-out');
+    $('iv-script').addEventListener('click', async () => {
+      const r = await readSession('/api/precursor/vault', out, 'omit');
+      if (!r.ok && r.status === 403) {
+        out.innerHTML += '<div class="line">no session, no content. a scraper only ever sees the interstitial page, and it can\'t follow the instructions on it without a real javascript engine.</div>';
+      }
+    });
+    $('iv-browser').addEventListener('click', async () => {
+      const r = await readSession('/api/precursor/vault', out, 'include');
+      if (r.ok) {
+        out.innerHTML = '<div class="line ok">HTTP 200: your browser already holds a verified precursor session, so the rule let you straight through.</div>' + out.innerHTML;
+      } else if (r.status === 403) {
+        out.innerHTML += '<div class="line warn">no verified session yet. open the vault (step 3) to earn one.</div>';
+      }
+    });
+    $('iv-reset').addEventListener('click', async () => {
+      out.innerHTML = '<span class="dim">expiring cf_clearance…</span>';
+      await fetch('/api/precursor/reset', { method: 'POST', credentials: 'include', cache: 'no-store' });
+      sessionStorage.setItem('precursor-reset-at', String(Date.now()));
+      location.assign('/precursor/vault/');
+    });
+  </script>
+</Layout>
